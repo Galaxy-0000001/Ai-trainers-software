@@ -1,1 +1,0 @@
-import{g as e,h as t}from"./index-DK-edUlT.js";import{t as n}from"./TrainerProfile-nUIh2PoF.js";var r=e();function i(){let{user:e}=t();return r.jsx(n,{trainerId:e.id,isAdmin:!1})}export{i as default};
