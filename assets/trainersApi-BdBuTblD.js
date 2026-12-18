@@ -1,0 +1,1 @@
+import{_ as e,v as t}from"./index-Htfm8ZRd.js";var n={list:(n={})=>e.get(`/trainers${t(n)}`),get:t=>e.get(`/trainers/${t}`),create:t=>e.post(`/trainers`,t),update:(t,n)=>e.put(`/trainers/${t}`,n),remove:t=>e.delete(`/trainers/${t}`)};export{n as t};
