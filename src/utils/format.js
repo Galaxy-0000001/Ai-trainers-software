@@ -1,0 +1,59 @@
+import { CURRENCY, LOCALE } from '../config';
+
+const moneyFormatter = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: CURRENCY,
+  maximumFractionDigits: 2,
+});
+
+export function formatMoney(value) {
+  if (value === null || value === undefined || value === '') return '—';
+  return moneyFormatter.format(Number(value));
+}
+
+export function formatNumber(value) {
+  return Number(value || 0).toLocaleString(LOCALE);
+}
+
+/** '2026-12-18' -> '18 Dec 2026' */
+export function formatDate(value) {
+  if (!value) return '—';
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+  return date.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+export function today() {
+  const now = new Date();
+  const offset = now.getTimezoneOffset() * 60000;
+  return new Date(now - offset).toISOString().slice(0, 10);
+}
+
+const compactMoneyFormatter = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: CURRENCY,
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+/** ₹1.2L style, for chart axes. */
+export function formatMoneyCompact(value) {
+  return compactMoneyFormatter.format(Number(value || 0));
+}
+
+export function formatPercent(ratio) {
+  return `${Math.round((ratio || 0) * 100)}%`;
+}
+
+/** '2026-12' -> 'Dec 26' */
+export function formatMonth(yearMonth) {
+  const date = new Date(`${yearMonth}-01T00:00:00`);
+  return date.toLocaleDateString(LOCALE, { month: 'short', year: '2-digit' });
+}
+
+/** Accepts a full URL, 'linkedin.com/in/x' or just 'x', and returns a link. */
+export function linkedinUrl(value) {
+  if (!value) return null;
+  if (/^https?:\/\//i.test(value)) return value;
+  if (/linkedin\.com/i.test(value)) return `https://${value.replace(/^\/+/, '')}`;
+  return `https://www.linkedin.com/in/${value.replace(/^\/?(in\/)?/, '')}`;
+}

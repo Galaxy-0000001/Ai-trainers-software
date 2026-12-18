@@ -1,0 +1,95 @@
+/** Commission: for each bank payment, has the trainer paid our commission? */
+import { useState } from 'react';
+import { CircleAlert, HandCoins, Landmark } from 'lucide-react';
+import Button from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import EmptyState from '../../components/ui/EmptyState';
+import Modal from '../../components/ui/Modal';
+import StatCard from '../../components/ui/StatCard';
+import { paymentsApi } from '../../api/paymentsApi';
+import { formatDate, formatMoney } from '../../utils/format';
+import CommissionCalculator from './CommissionCalculator';
+import CommissionForm from './CommissionForm';
+import CommissionStatus from './CommissionStatus';
+
+export default function CommissionTab({ trainerId, data, reload, canEdit }) {
+  const [editing, setEditing] = useState(null);
+  const { payments, summary } = data;
+
+  async function saveCommission(values) {
+    await paymentsApi.updateCommission(trainerId, editing.id, values);
+    setEditing(null);
+    reload();
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard icon={Landmark} tone="emerald" label="Received in bank" value={formatMoney(summary.totalReceived)} />
+        <StatCard icon={HandCoins} tone="violet" label="Commission paid to us" value={formatMoney(summary.totalCommissionPaid)} />
+        <StatCard
+          icon={CircleAlert}
+          tone={summary.unpaidCommissionCount > 0 ? 'amber' : 'slate'}
+          label="Payments without commission"
+          value={summary.unpaidCommissionCount}
+        />
+      </div>
+
+      <CommissionCalculator totals={summary} />
+
+      <Card flush>
+        <div className="px-5 py-4">
+          <h3 className="font-semibold text-slate-900">Commission per payment</h3>
+          <p className="text-sm text-slate-500">Mark each bank payment once its commission is paid</p>
+        </div>
+
+        {payments.length === 0 ? (
+          <EmptyState title="No bank payments yet" icon={Landmark} />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Withdrawn on</th>
+                  <th className="num">Withdrawn</th>
+                  <th className="num">Received in bank</th>
+                  <th>Commission paid?</th>
+                  <th className="num">Commission</th>
+                  <th>Paid on</th>
+                  {canEdit && <th aria-label="Actions" />}
+                </tr>
+              </thead>
+              <tbody>
+                {payments.map((payment) => (
+                  <tr key={payment.id} className="hover:bg-slate-50/60">
+                    <td className="font-medium text-slate-900">{formatDate(payment.withdrawalDate)}</td>
+                    <td className="num">{formatMoney(payment.withdrawalAmount)}</td>
+                    <td className="num">{formatMoney(payment.receivedAmount)}</td>
+                    <td>
+                      <CommissionStatus paid={payment.commissionPaid} />
+                    </td>
+                    <td className="num font-semibold">{payment.commissionPaid ? formatMoney(payment.commissionAmount) : '—'}</td>
+                    <td>{formatDate(payment.commissionPaidDate)}</td>
+                    {canEdit && (
+                      <td className="text-right">
+                        <Button variant={payment.commissionPaid ? 'secondary' : 'primary'} size="sm" onClick={() => setEditing(payment)}>
+                          {payment.commissionPaid ? 'Change' : 'Set'}
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      {editing && (
+        <Modal title="Commission" size="sm" onClose={() => setEditing(null)}>
+          <CommissionForm payment={editing} onSubmit={saveCommission} onCancel={() => setEditing(null)} />
+        </Modal>
+      )}
+    </div>
+  );
+}
