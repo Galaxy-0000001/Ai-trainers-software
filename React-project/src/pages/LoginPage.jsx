@@ -45,7 +45,7 @@ export default function LoginPage() {
         <div className="absolute -bottom-32 -left-16 size-96 rounded-full bg-violet-400/20 blur-3xl" />
 
         <div className="relative flex items-center gap-3">
-          <img src="/favicon.svg" alt="" className="size-10 rounded-xl ring-2 ring-white/30" />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-10 rounded-xl ring-2 ring-white/30" />
           <span className="text-xl font-bold">AI Trainer Hub</span>
         </div>
 
@@ -76,7 +76,7 @@ export default function LoginPage() {
       <main className="flex items-center justify-center bg-slate-50 px-5 py-10">
         <form onSubmit={form.handleSubmit} noValidate className="w-full max-w-sm">
           <div className="mb-8 flex flex-col items-center text-center lg:items-start lg:text-left">
-            <img src="/favicon.svg" alt="" className="mb-4 size-12 lg:hidden" />
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="mb-4 size-12 lg:hidden" />
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h1>
             <p className="mt-1 text-sm text-slate-500">Log in to continue</p>
           </div>

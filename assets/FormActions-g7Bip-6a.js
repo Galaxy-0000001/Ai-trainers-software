@@ -1,1 +1,0 @@
-import{a as e,g as t}from"./index-Htfm8ZRd.js";var n=t();function r({onCancel:t,submitting:r,submitLabel:i=`Save`,submittingLabel:a=`Saving…`}){return n.jsxs(`footer`,{className:`flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end`,children:[n.jsx(e,{variant:`secondary`,onClick:t,children:`Cancel`}),n.jsx(e,{type:`submit`,disabled:r,children:r?a:i})]})}export{r as t};
