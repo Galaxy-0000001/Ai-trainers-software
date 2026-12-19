@@ -3,7 +3,8 @@ import Alert from '../../components/ui/Alert';
 import FormActions from '../../components/ui/FormActions';
 import FormField from '../../components/ui/FormField';
 import { useForm } from '../../hooks/useForm';
-import { formatDate, formatMoney, today } from '../../utils/format';
+import { formatDate, formatDateTime, formatMoney, ordinal, today } from '../../utils/format';
+import GreenliteAmount from './GreenliteAmount';
 
 export default function CommissionForm({ payment, onSubmit, onCancel }) {
   const form = useForm(
@@ -21,9 +22,9 @@ export default function CommissionForm({ payment, onSubmit, onCancel }) {
 
       <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm">
         <div>
-          <p className="text-slate-500">Withdrawn</p>
-          <p className="font-semibold text-slate-900">{formatMoney(payment.withdrawalAmount)}</p>
-          <p className="text-xs text-slate-500">{formatDate(payment.withdrawalDate)}</p>
+          <p className="text-slate-500">{ordinal(payment.number)} payment · Greenlite</p>
+          <GreenliteAmount payment={payment} />
+          <p className="text-xs text-slate-500">{formatDateTime(payment.createdAt)}</p>
         </div>
         <div>
           <p className="text-slate-500">Received in bank</p>

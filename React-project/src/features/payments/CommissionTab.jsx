@@ -7,10 +7,12 @@ import EmptyState from '../../components/ui/EmptyState';
 import Modal from '../../components/ui/Modal';
 import StatCard from '../../components/ui/StatCard';
 import { paymentsApi } from '../../api/paymentsApi';
-import { formatDate, formatMoney } from '../../utils/format';
+import Badge from '../../components/ui/Badge';
+import { formatDate, formatMoney, ordinal } from '../../utils/format';
 import CommissionCalculator from './CommissionCalculator';
 import CommissionForm from './CommissionForm';
 import CommissionStatus from './CommissionStatus';
+import GreenliteAmount from './GreenliteAmount';
 
 export default function CommissionTab({ trainerId, data, reload, canEdit }) {
   const [editing, setEditing] = useState(null);
@@ -50,8 +52,8 @@ export default function CommissionTab({ trainerId, data, reload, canEdit }) {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Withdrawn on</th>
-                  <th className="num">Withdrawn</th>
+                  <th>Payment</th>
+                  <th className="num">Greenlite amount</th>
                   <th className="num">Received in bank</th>
                   <th>Commission paid?</th>
                   <th className="num">Commission</th>
@@ -62,8 +64,12 @@ export default function CommissionTab({ trainerId, data, reload, canEdit }) {
               <tbody>
                 {payments.map((payment) => (
                   <tr key={payment.id} className="hover:bg-slate-50/60">
-                    <td className="font-medium text-slate-900">{formatDate(payment.withdrawalDate)}</td>
-                    <td className="num">{formatMoney(payment.withdrawalAmount)}</td>
+                    <td>
+                      <Badge tone="indigo">{ordinal(payment.number)} payment</Badge>
+                    </td>
+                    <td className="num">
+                      <GreenliteAmount payment={payment} />
+                    </td>
                     <td className="num">{formatMoney(payment.receivedAmount)}</td>
                     <td>
                       <CommissionStatus paid={payment.commissionPaid} />

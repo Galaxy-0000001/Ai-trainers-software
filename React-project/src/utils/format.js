@@ -57,3 +57,39 @@ export function linkedinUrl(value) {
   if (/linkedin\.com/i.test(value)) return `https://${value.replace(/^\/+/, '')}`;
   return `https://www.linkedin.com/in/${value.replace(/^\/?(in\/)?/, '')}`;
 }
+
+const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+
+/** formatMoney for an amount in a given currency: 'INR' -> ₹, 'USD' -> $ */
+export function formatCurrency(value, currency = 'INR') {
+  if (currency !== 'USD') return formatMoney(value);
+  if (value === null || value === undefined || value === '') return '—';
+  return usdFormatter.format(Number(value));
+}
+
+/** A change with its sign: +₹50,000 / −$20 / +50 */
+export function formatChange(value, format = formatNumber) {
+  if (value === null || value === undefined) return '—';
+  const number = Number(value);
+  if (number === 0) return format(0);
+  return `${number > 0 ? '+' : '−'}${format(Math.abs(number))}`;
+}
+
+/** A full timestamp -> '18 Dec 2026, 4:05 pm' (in the browser's time zone) */
+export function formatDateTime(value) {
+  if (!value) return '—';
+  return new Date(value).toLocaleString(LOCALE, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+/** 1 -> '1st', 2 -> '2nd', 11 -> '11th', 23 -> '23rd' */
+export function ordinal(number) {
+  const lastTwo = number % 100;
+  if (lastTwo >= 11 && lastTwo <= 13) return `${number}th`;
+  return `${number}${{ 1: 'st', 2: 'nd', 3: 'rd' }[number % 10] ?? 'th'}`;
+}

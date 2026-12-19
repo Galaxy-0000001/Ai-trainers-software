@@ -10,4 +10,8 @@ export const projectsApi = {
   updateProgress: (trainerId, projectId, progress) =>
     http.patch(`${base(trainerId)}/${projectId}/progress`, progress),
   remove: (trainerId, projectId) => http.delete(`${base(trainerId)}/${projectId}`),
+  /** Admin: correct or remove one history entry. */
+  updateEntry: (trainerId, projectId, entryId, entry) =>
+    http.put(`${base(trainerId)}/${projectId}/entries/${entryId}`, entry),
+  removeEntry: (trainerId, projectId, entryId) => http.delete(`${base(trainerId)}/${projectId}/entries/${entryId}`),
 };

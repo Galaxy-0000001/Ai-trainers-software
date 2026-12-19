@@ -1,9 +1,12 @@
-/** Admin: add or edit a project with all its fields. */
+/** Admin: add or edit a project with all its fields. Saving new numbers adds a history row. */
 import Alert from '../../components/ui/Alert';
 import FormActions from '../../components/ui/FormActions';
 import FormField from '../../components/ui/FormField';
+import MoneyInput from '../../components/ui/MoneyInput';
+import { useExchangeRate } from '../../hooks/useExchangeRate';
 import { useForm } from '../../hooks/useForm';
 import { PLATFORMS, PROJECT_STATUSES } from '../../utils/constants';
+import { amountFormValues, switchCurrency } from './projectAmount';
 
 const PLATFORM_OPTIONS = [{ value: '', label: '— Not set —' }, ...PLATFORMS];
 
@@ -15,12 +18,13 @@ function toFormValues(project) {
     startedOn: project?.startedOn ?? '',
     tasksCompleted: project?.tasksCompleted ?? 0,
     tasksPaid: project?.tasksPaid ?? 0,
-    amountReceived: project?.amountReceived ?? 0,
+    ...amountFormValues(project),
     notes: project?.notes ?? '',
   };
 }
 
 export default function ProjectForm({ project, onSubmit, onCancel }) {
+  const rate = useExchangeRate()?.usdInr;
   const form = useForm(toFormValues(project), onSubmit);
 
   const field = (name) => ({
@@ -40,11 +44,21 @@ export default function ProjectForm({ project, onSubmit, onCancel }) {
         <FormField label="Status" as="select" options={PROJECT_STATUSES} {...field('status')} />
         <FormField label="Started on" type="date" {...field('startedOn')} />
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <FormField label="Tasks completed" type="number" min="0" step="1" {...field('tasksCompleted')} />
-        <FormField label="Paid tasks" type="number" min="0" step="1" {...field('tasksPaid')} />
-        <FormField label="Amount received" type="number" min="0" step="0.01" {...field('amountReceived')} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <FormField label="Total completed tasks" type="number" min="0" step="1" {...field('tasksCompleted')} />
+        <FormField label="Total paid tasks" type="number" min="0" step="1" {...field('tasksPaid')} />
       </div>
+      <MoneyInput
+        label="Total paid amount"
+        name="amountReceived"
+        currencyName="amountCurrency"
+        amount={form.values.amountReceived}
+        currency={form.values.amountCurrency}
+        rate={rate}
+        onChange={form.handleChange}
+        onCurrencyChange={(currency) => switchCurrency(form, project, currency, rate)}
+        error={form.errors.amountReceived}
+      />
       <FormField label="Notes" {...field('notes')} />
 
       <FormActions onCancel={onCancel} submitting={form.submitting} submitLabel="Save project" />
