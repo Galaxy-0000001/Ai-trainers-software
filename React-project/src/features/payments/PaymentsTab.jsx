@@ -40,7 +40,7 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit }) {
         <StatCard icon={HandCoins} tone="violet" label="Commission paid to us" value={formatMoney(summary.totalCommissionPaid)} />
       </div>
 
-      <Card flush>
+      <Card flush className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
             <h3 className="font-semibold text-slate-900">Payment history</h3>
@@ -58,8 +58,8 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit }) {
             {canEdit ? 'Click "Add payment" to record the first withdrawal.' : 'Payments will appear here.'}
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table">
+          <div className="max-w-full overflow-x-auto overscroll-x-contain">
+            <table className="data-table min-w-max">
               <thead>
                 <tr>
                   <th>Withdrawn on</th>

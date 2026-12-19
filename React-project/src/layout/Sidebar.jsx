@@ -1,14 +1,29 @@
 /** Desktop navigation (lg screens and up). */
 import { NavLink } from 'react-router-dom';
-import { Download, LogOut } from 'lucide-react';
+import { Download, LogOut, X } from 'lucide-react';
 import { cn } from '../utils/cn';
 import BrandMark from './BrandMark';
 
-export default function Sidebar({ items, user, onLogout, onInstall }) {
+export default function Sidebar({ items, user, onLogout, onInstall, mobileOpen = false, onMobileClose }) {
   return (
-    <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-slate-900 lg:flex">
-      <div className="px-6 py-6">
+    <>
+      {mobileOpen && (
+        <button
+          type="button"
+          className="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px] lg:hidden"
+          onClick={onMobileClose}
+          aria-label="Close menu"
+        />
+      )}
+      <aside className={cn(
+        'fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-slate-900 transition-transform duration-300 lg:z-auto lg:translate-x-0',
+        mobileOpen ? 'translate-x-0' : '-translate-x-full',
+      )}>
+      <div className="flex items-center justify-between px-6 py-6">
         <BrandMark dark />
+        <button type="button" onClick={onMobileClose} className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden" aria-label="Close menu">
+          <X className="size-5" />
+        </button>
       </div>
 
       <nav className="flex-1 space-y-1 px-3">
@@ -22,6 +37,7 @@ export default function Sidebar({ items, user, onLogout, onInstall }) {
                 isActive ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/40' : 'text-slate-400 hover:bg-white/5 hover:text-white',
               )
             }
+            onClick={onMobileClose}
           >
             <Icon className="size-5" aria-hidden="true" />
             {label}
@@ -58,6 +74,7 @@ export default function Sidebar({ items, user, onLogout, onInstall }) {
           </button>
         </div>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

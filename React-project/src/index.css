@@ -39,3 +39,87 @@
     @apply text-right tabular-nums;
   }
 }
+
+@media (max-width: 639px) {
+  body,
+  body *:not(svg):not(svg *) {
+    font-size: 8px !important;
+  }
+
+  .data-table {
+    width: max-content;
+    min-width: 100%;
+    @apply text-[8px];
+  }
+
+  .overflow-x-auto {
+    width: 100%;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .data-table th {
+    @apply px-2 py-1.5 text-[8px];
+  }
+
+  .data-table td {
+    @apply px-2 py-2 text-[8px];
+  }
+
+  main {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    padding-top: 12px !important;
+    padding-bottom: 64px !important;
+  }
+
+  .p-6,
+  .p-5,
+  .p-4 {
+    padding: 8px !important;
+  }
+
+  .px-6,
+  .px-5,
+  .px-4 {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  .py-6,
+  .py-5,
+  .py-4,
+  .py-3 {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+
+  .gap-5,
+  .gap-4,
+  .gap-3 {
+    gap: 6px !important;
+  }
+
+  .mt-5,
+  .mt-4,
+  .mt-3,
+  .mt-2,
+  .mt-1,
+  .mt-0\.5,
+  .mb-4,
+  .mb-3 {
+    margin-top: 4px !important;
+  }
+
+  .mb-4,
+  .mb-3 {
+    margin-bottom: 4px !important;
+  }
+
+  .space-y-4 > :not([hidden]) ~ :not([hidden]),
+  .space-y-3 > :not([hidden]) ~ :not([hidden]),
+  .space-y-2 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 6px !important;
+  }
+}

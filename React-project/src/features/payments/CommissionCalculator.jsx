@@ -25,7 +25,7 @@ function Result({ label, value, className }) {
 }
 
 export default function CommissionCalculator({ totals }) {
-  const [percent, setPercent] = useState('10');
+  const [percent, setPercent] = useState('');
   const [base, setBase] = useState('withdrawn');
   const [customAmount, setCustomAmount] = useState('');
 
@@ -58,6 +58,7 @@ export default function CommissionCalculator({ totals }) {
           min="0"
           max="100"
           step="0.1"
+          placeholder="Enter %"
           value={percent}
           onChange={(event) => setPercent(event.target.value)}
         />

@@ -21,7 +21,7 @@ export default function TrainerHeader({ trainer, actions }) {
     <header className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
       <div className={cn('h-2 bg-gradient-to-r', STATUS_BAR[tone])} />
       <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
-        <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 text-2xl font-bold text-white shadow-lg shadow-indigo-500/30">
+        <div className="hidden shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 text-2xl font-bold text-white shadow-lg shadow-indigo-500/30 sm:grid sm:size-16">
           {trainer.name.charAt(0).toUpperCase()}
         </div>
 
