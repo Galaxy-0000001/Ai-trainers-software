@@ -1,0 +1,1 @@
+import{_ as e,a as t}from"./index-CB4xeJ_D.js";var n=e();function r({onCancel:e,submitting:r,submitLabel:i=`Save`,submittingLabel:a=`Saving…`}){return n.jsxs(`footer`,{className:`flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end`,children:[n.jsx(t,{variant:`secondary`,onClick:e,children:`Cancel`}),n.jsx(t,{type:`submit`,disabled:r,children:r?a:i})]})}export{r as t};
