@@ -1,1 +1,0 @@
-import{v as e,y as t}from"./index-CB4xeJ_D.js";var n={list:(n={})=>e.get(`/trainers${t(n)}`),nextCode:()=>e.get(`/trainers/next-code`),get:t=>e.get(`/trainers/${t}`),create:t=>e.post(`/trainers`,t),update:(t,n)=>e.put(`/trainers/${t}`,n),remove:t=>e.delete(`/trainers/${t}`)};export{n as t};

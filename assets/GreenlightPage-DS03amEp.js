@@ -1,0 +1,1 @@
+import{r as e}from"./Card-CsznlN_f.js";import{t}from"./GreenlightLauncher-DbZYBoc7.js";import{x as n}from"./index-CRlpXw9G.js";var r=n();function i(){return r.jsxs(`div`,{className:`grid grid-cols-1 gap-6`,children:[r.jsx(e,{title:`Greenlight`,description:`Open the Greenlight portal to log in and work on tasks.`}),r.jsx(t,{})]})}export{i as default};
