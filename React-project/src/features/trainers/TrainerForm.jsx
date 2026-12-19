@@ -2,7 +2,9 @@
  * Add / edit form for an AI trainer. Used by "Add AI trainer",
  * the Edit button on the details page, and "Convert lead to trainer".
  */
+import { useEffect, useRef, useState } from 'react';
 import { KeyRound, Phone, UserRound, StickyNote } from 'lucide-react';
+import { trainersApi } from '../../api/trainersApi';
 import Alert from '../../components/ui/Alert';
 import { Card } from '../../components/ui/Card';
 import FormActions from '../../components/ui/FormActions';
@@ -27,6 +29,39 @@ function Section({ icon: Icon, title, description, children }) {
 
 export default function TrainerForm({ initialValues, isEdit = false, submitLabel, onSubmit, onCancel }) {
   const form = useForm(initialValues, onSubmit);
+  const [nextCode, setNextCode] = useState('');
+  const typedCode = useRef(initialValues.trainerCode);
+  typedCode.current = form.values.trainerCode;
+
+  // New trainer: fill the ID with the next one in sequence (the admin can still change it)
+  useEffect(() => {
+    if (isEdit) return undefined;
+    let active = true;
+    trainersApi
+      .nextCode()
+      .then(({ code }) => {
+        if (!active) return;
+        setNextCode(code);
+        if (!typedCode.current) form.setValue('trainerCode', code); // never overwrite what the admin typed
+      })
+      .catch(() => {}); // the admin can still type an ID
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEdit]);
+
+  const codeHint =
+    !nextCode ? undefined : form.values.trainerCode === nextCode ? (
+      'Next in sequence. You can change it.'
+    ) : (
+      <>
+        Next in sequence is <span className="font-mono font-semibold">{nextCode}</span> ·{' '}
+        <button type="button" className="cursor-pointer font-semibold text-indigo-600 hover:underline" onClick={() => form.setValue('trainerCode', nextCode)}>
+          Use it
+        </button>
+      </>
+    );
 
   // Shorthand for the props every field needs
   const field = (name) => ({
@@ -48,7 +83,7 @@ export default function TrainerForm({ initialValues, isEdit = false, submitLabel
         )}
 
         <Section icon={UserRound} title="Basic info" description="Who the trainer is and where they are in their journey.">
-          <FormField label="ID" required placeholder="e.g. AIT-001" {...field('trainerCode')} />
+          <FormField label="ID" required placeholder="e.g. AIT-001" hint={codeHint} {...field('trainerCode')} />
           <FormField label="Name" required {...field('name')} />
           <FormField label="Trainer type" as="select" options={TRAINER_TYPES} required {...field('role')} />
           <FormField label="Trainer status" as="select" options={TRAINER_STATUSES} required {...field('status')} />
