@@ -20,7 +20,7 @@ function Section({ icon: Icon, title, description, children }) {
           <Icon className="size-4 text-indigo-500" aria-hidden="true" />
           {title}
         </h3>
-        {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+        {description && <p className="mt-1 text-xs text-slate-500">{description}</p>}
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-2">{children}</div>
     </div>

@@ -31,7 +31,7 @@ export default function Modal({ title, onClose, size = 'md', children }) {
         )}
       >
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
           <button
             type="button"
             onClick={onClose}

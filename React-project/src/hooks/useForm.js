@@ -41,8 +41,11 @@ export function useForm(initialValues, onSubmit) {
     try {
       await onSubmit(values);
     } catch (error) {
-      setErrors(error.fields || {});
-      setFormError(error.message);
+      const fields = error.fields || {};
+      const messages = Object.values(fields);
+      setErrors(fields);
+      // List the problems too, so an error on a field that is not on screen is never hidden
+      setFormError(messages.length > 0 ? `${error.message}: ${messages.join(' · ')}` : error.message);
     } finally {
       setSubmitting(false);
     }

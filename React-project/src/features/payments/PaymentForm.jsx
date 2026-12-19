@@ -1,14 +1,14 @@
 /** Add or edit one Greenlite payment: Greenlite amount -> bank -> commission. */
-import { CalendarClock } from 'lucide-react';
+import { Calculator, CalendarClock } from 'lucide-react';
+import AffixInput from '../../components/ui/AffixInput';
 import Alert from '../../components/ui/Alert';
+import UsdInrFields from '../../components/ui/UsdInrFields';
 import Badge from '../../components/ui/Badge';
 import FormActions from '../../components/ui/FormActions';
 import FormField from '../../components/ui/FormField';
-import MoneyInput from '../../components/ui/MoneyInput';
-import { useExchangeRate } from '../../hooks/useExchangeRate';
 import { useForm } from '../../hooks/useForm';
 import { cn } from '../../utils/cn';
-import { formatDateTime, ordinal } from '../../utils/format';
+import { formatDateTime, formatMoney, ordinal } from '../../utils/format';
 
 const YES_NO = [
   { value: 'no', label: 'No' },
@@ -16,15 +16,15 @@ const YES_NO = [
 ];
 
 function toFormValues(payment) {
-  const currency = payment?.withdrawalCurrency ?? 'USD'; // Greenlite pays in dollars, so new payments start in USD
-  const amount = currency === 'USD' ? payment?.withdrawalAmountUsd : payment?.withdrawalAmount;
   return {
-    withdrawalAmount: amount ?? '',
-    withdrawalCurrency: currency,
+    withdrawalAmountUsd: payment?.withdrawalAmountUsd ?? '',
+    dollarPrice: payment?.exchangeRate ?? '', // ₹ for 1 $, only used to fill the INR amount
+    withdrawalAmountInr: payment?.withdrawalAmount ?? '',
     tasksPaid: payment?.tasksPaid ?? '',
     receivedAmount: payment?.receivedAmount ?? '',
     receivedDate: payment?.receivedDate ?? '',
     commissionPaid: payment?.commissionPaid ? 'yes' : 'no',
+    commissionPercent: payment?.commissionPercent ?? '',
     commissionAmount: payment?.commissionAmount ?? '',
     commissionPaidDate: payment?.commissionPaidDate ?? '',
     notes: payment?.notes ?? '',
@@ -38,17 +38,15 @@ function Step({ number, title, columns = 1, className, children }) {
         <span className="grid size-5 place-items-center rounded-full bg-indigo-600 text-[11px] text-white">{number}</span>
         {title}
       </legend>
-      <div className={cn('grid grid-cols-1 gap-3', columns === 3 && 'sm:grid-cols-3')}>{children}</div>
+      <div className={cn('grid grid-cols-1 gap-3', columns === 3 && 'sm:grid-cols-3', columns === 4 && 'sm:grid-cols-4')}>
+        {children}
+      </div>
     </fieldset>
   );
 }
 
 /** number: which payment this is for the trainer (1 = first). */
 export default function PaymentForm({ payment, number, onSubmit, onCancel }) {
-  const liveRate = useExchangeRate();
-  // An existing payment keeps the rate it was saved with; a new one uses today's.
-  const rate = payment?.exchangeRate ?? liveRate?.usdInr;
-
   const form = useForm(toFormValues(payment), (values) =>
     onSubmit({ ...values, commissionPaid: values.commissionPaid === 'yes' }),
   );
@@ -61,6 +59,27 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel }) {
   });
 
   const commissionPaid = form.values.commissionPaid === 'yes';
+
+  /** Received amount × commission % ÷ 100, or null if either is missing. */
+  const commissionOf = (values) =>
+    values.receivedAmount === '' || values.commissionPercent === ''
+      ? null
+      : Math.round(((Number(values.receivedAmount) * Number(values.commissionPercent)) / 100) * 100) / 100;
+
+  /** Changing the received amount, the % or "paid?" fills the commission amount. It can still be edited. */
+  function handleCommissionInput(event) {
+    form.handleChange(event);
+    const next = { ...form.values, [event.target.name]: event.target.value };
+    const commission = commissionOf(next);
+    if (next.commissionPaid === 'yes' && commission !== null && Number.isFinite(commission)) {
+      form.setValue('commissionAmount', String(commission));
+    }
+  }
+
+  const commissionField = (name) => ({ ...field(name), onChange: handleCommissionInput });
+  const calculatedCommission = commissionOf(form.values);
+  const commissionIsCalculated =
+    calculatedCommission !== null && Number(form.values.commissionAmount) === calculatedCommission && form.values.commissionAmount !== '';
 
   return (
     <form className="grid grid-cols-1 gap-4" onSubmit={form.handleSubmit} noValidate>
@@ -76,37 +95,57 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel }) {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Step number={1} title="Withdrawn from Greenlite">
-          <MoneyInput
-            label="Greenlite amount"
-            name="withdrawalAmount"
-            currencyName="withdrawalCurrency"
-            amount={form.values.withdrawalAmount}
-            currency={form.values.withdrawalCurrency}
-            rate={rate}
-            onChange={form.handleChange}
-            error={form.errors.withdrawalAmount}
-            required
-          />
+          <UsdInrFields form={form} names={{ usd: 'withdrawalAmountUsd', price: 'dollarPrice', inr: 'withdrawalAmountInr' }} required />
           <FormField label="Paid tasks" type="number" inputMode="numeric" min="0" step="1" {...field('tasksPaid')} />
         </Step>
 
         <Step number={2} title="Received in bank">
-          <FormField label="Amount received (₹)" type="number" inputMode="decimal" min="0" step="0.01" {...field('receivedAmount')} />
+          <AffixInput label="Amount received" prefix="₹" placeholder="0.00" step="0.01" {...commissionField('receivedAmount')} />
           <FormField label="Received date" type="date" {...field('receivedDate')} />
         </Step>
       </div>
 
-      <Step number={3} title="Commission & notes" columns={3}>
-        <FormField label="Commission paid to us?" as="select" options={YES_NO} {...field('commissionPaid')} />
+      <Step number={3} title="Commission & notes" columns={4}>
+        <FormField label="Commission paid?" as="select" options={YES_NO} {...commissionField('commissionPaid')} />
+        <AffixInput label="Commission %" prefix="%" placeholder="e.g. 20" step="0.01" max="100" {...commissionField('commissionPercent')} />
         {commissionPaid ? (
           <>
-            <FormField label="Commission amount" type="number" inputMode="decimal" min="0" step="0.01" required {...field('commissionAmount')} />
-            <FormField label="Commission paid on" type="date" {...field('commissionPaidDate')} />
-            <FormField label="Notes" className="sm:col-span-3" {...field('notes')} />
+            <AffixInput
+              label="Commission amount"
+              prefix="₹"
+              required
+              placeholder="0.00"
+              step="0.01"
+              highlight={commissionIsCalculated}
+              hint={
+                commissionIsCalculated && (
+                  <span className="flex items-center gap-1 text-emerald-700">
+                    <Calculator className="size-3.5" aria-hidden="true" />
+                    {form.values.commissionPercent}% of ₹{form.values.receivedAmount}
+                  </span>
+                )
+              }
+              {...field('commissionAmount')}
+            />
+            <FormField label="Paid on" type="date" {...field('commissionPaidDate')} />
           </>
         ) : (
-          <FormField label="Notes" className="sm:col-span-2" {...field('notes')} />
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
+            <span className="text-sm font-medium text-slate-700">Commission due</span>
+            <div
+              className={cn(
+                'flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm ring-1 ring-inset',
+                calculatedCommission === null ? 'bg-slate-50 text-slate-400 ring-slate-200' : 'bg-amber-50 font-semibold text-amber-800 ring-amber-200',
+              )}
+            >
+              <Calculator className="size-4 shrink-0" aria-hidden="true" />
+              {calculatedCommission === null
+                ? 'Enter amount received and commission %'
+                : `${formatMoney(calculatedCommission)} (${form.values.commissionPercent}% of ${formatMoney(form.values.receivedAmount)})`}
+            </div>
+          </div>
         )}
+        <FormField label="Notes" className="sm:col-span-4" {...field('notes')} />
       </Step>
 
       <FormActions onCancel={onCancel} submitting={form.submitting} submitLabel="Save payment" />

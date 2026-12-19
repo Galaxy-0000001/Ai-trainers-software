@@ -46,7 +46,7 @@ export default function TypeChart({ data, className }) {
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
               <div>
-                <p className="text-3xl font-bold text-slate-900 tabular-nums">{total}</p>
+                <p className="text-xl font-bold text-slate-900 tabular-nums">{total}</p>
                 <p className="text-xs font-medium text-slate-500">trainers</p>
               </div>
             </div>

@@ -20,8 +20,8 @@ export default function StatCard({ label, value, hint, icon: Icon, tone = 'indig
         </div>
       )}
       <div className="min-w-0">
-        <p className="text-[8px] font-medium text-slate-500 sm:text-sm">{label}</p>
-        <p className="mt-0.5 truncate text-base font-bold tracking-tight text-slate-900 tabular-nums sm:mt-1 sm:text-2xl">{value}</p>
+        <p className="text-[8px] font-medium text-slate-500 sm:text-xs">{label}</p>
+        <p className="mt-0.5 truncate text-base font-bold tracking-tight text-slate-900 tabular-nums sm:mt-1 sm:text-lg">{value}</p>
         {hint && <p className="mt-0 text-[8px] text-slate-500 sm:mt-0.5 sm:text-xs">{hint}</p>}
       </div>
     </div>

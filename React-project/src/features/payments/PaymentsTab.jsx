@@ -8,20 +8,14 @@ import EmptyState from '../../components/ui/EmptyState';
 import Modal from '../../components/ui/Modal';
 import StatCard from '../../components/ui/StatCard';
 import { paymentsApi } from '../../api/paymentsApi';
-import { cn } from '../../utils/cn';
 import { formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal } from '../../utils/format';
 import CommissionStatus from './CommissionStatus';
 import PaymentDetails from './PaymentDetails';
 import PaymentForm from './PaymentForm';
 
-/** A saved amount. Both currencies are fixed when the payment is saved; the typed one is in bold. */
-function AmountCell({ value, currency, entered }) {
+function AmountCell({ value, currency }) {
   if (value === null) return <span className="text-slate-400">—</span>;
-  return (
-    <span className={cn(entered ? 'font-semibold text-slate-900' : 'font-medium text-slate-600')}>
-      {formatCurrency(value, currency)}
-    </span>
-  );
+  return <span className="font-semibold text-slate-900">{formatCurrency(value, currency)}</span>;
 }
 
 export default function PaymentsTab({ trainerId, data, reload, canEdit }) {
@@ -64,8 +58,8 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit }) {
       <Card flush className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
-            <h3 className="font-semibold text-slate-900">Payment history</h3>
-            <p className="text-sm text-slate-500">Greenlite payments, newest first · click a row for details</p>
+            <h3 className="text-sm font-semibold text-slate-900">Payment history</h3>
+            <p className="text-xs text-slate-500">Greenlite payments, newest first · click a row for details</p>
           </div>
           {canEdit && (
             <Button icon={Plus} onClick={() => setEditing('new')}>
@@ -101,10 +95,10 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit }) {
                     </td>
                     <td className="text-slate-600">{formatDateTime(payment.createdAt)}</td>
                     <td className="num">
-                      <AmountCell value={payment.withdrawalAmountUsd} currency="USD" entered={payment.withdrawalCurrency === 'USD'} />
+                      <AmountCell value={payment.withdrawalAmountUsd} currency="USD" />
                     </td>
                     <td className="num">
-                      <AmountCell value={payment.withdrawalAmount} currency="INR" entered={payment.withdrawalCurrency !== 'USD'} />
+                      <AmountCell value={payment.withdrawalAmount} currency="INR" />
                     </td>
                     <td className="num">{payment.tasksPaid === null ? '—' : formatNumber(payment.tasksPaid)}</td>
                     <td className="num">

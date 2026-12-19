@@ -16,6 +16,9 @@ const TrainerCreatePage = lazy(() => import('./pages/admin/TrainerCreatePage'));
 const TrainerDetailPage = lazy(() => import('./pages/admin/TrainerDetailPage'));
 const TrainerListPage = lazy(() => import('./pages/admin/TrainerListPage'));
 const MyProfilePage = lazy(() => import('./pages/trainer/MyProfilePage'));
+const CommissionCalculatorPage = lazy(() => import('./pages/admin/CommissionCalculatorPage'));
+const LeadHomePage = lazy(() => import('./pages/lead/LeadHomePage'));
+const GreenlightPage = lazy(() => import('./pages/GreenlightPage'));
 
 function HomeRedirect() {
   const { user, checking } = useAuth();
@@ -38,12 +41,22 @@ export default function App() {
             <Route path="/admin/trainers/:trainerId" element={<TrainerDetailPage />} />
             <Route path="/admin/leads" element={<LeadListPage />} />
             <Route path="/admin/leads/:leadId/convert" element={<LeadConvertPage />} />
+            <Route path="/admin/commission-calculator" element={<CommissionCalculatorPage />} />
+            <Route path="/admin/greenlight" element={<GreenlightPage />} />
           </Route>
         </Route>
 
         <Route element={<RequireRole role="trainer" />}>
           <Route element={<AppLayout />}>
             <Route path="/my-profile" element={<MyProfilePage />} />
+            <Route path="/greenlight" element={<GreenlightPage />} />
+          </Route>
+        </Route>
+
+        <Route element={<RequireRole role="lead" />}>
+          <Route element={<AppLayout />}>
+            <Route path="/lead/home" element={<LeadHomePage />} />
+            <Route path="/lead/greenlight" element={<GreenlightPage />} />
           </Route>
         </Route>
 

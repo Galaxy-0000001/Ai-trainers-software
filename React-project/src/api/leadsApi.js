@@ -1,8 +1,10 @@
 import { http, toQuery } from './http';
 
 export const leadsApi = {
-  /** filters: { search, status: 'open' | 'converted' } */
+  /** filters: { search, status: 'open' | 'converted', stage: one of LEAD_STATUSES } */
   list: (filters = {}) => http.get(`/leads${toQuery(filters)}`),
+  /** The logged-in lead's own record. */
+  me: () => http.get('/leads/me'),
   get: (leadId) => http.get(`/leads/${leadId}`),
   create: (lead) => http.post('/leads', lead),
   update: (leadId, lead) => http.put(`/leads/${leadId}`, lead),

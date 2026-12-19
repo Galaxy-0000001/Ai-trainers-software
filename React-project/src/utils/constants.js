@@ -16,6 +16,16 @@ export const TRAINER_STATUSES = [
   { value: 'inactive', label: 'Inactive' },
 ];
 
+/** A lead's onboarding steps, in order. Keep in sync with the backend LEAD_STATUSES. */
+export const LEAD_STATUSES = [
+  { value: 'onboarding_mail_received', label: 'Onboarding mail received' },
+  { value: 'hirepower_account_received', label: 'Hirepower account received' },
+  { value: 'session_link_received', label: 'Session link received' },
+  { value: 'ready_to_client', label: 'Ready to client' },
+  { value: 'slack_joined', label: 'Slack joined' },
+  { value: 'greenlight_email_received', label: 'Email from Greenlight' },
+];
+
 export const PLATFORMS = [
   { value: 'greenlite', label: 'Greenlite' },
   { value: 'hirepower', label: 'Hirepower' },

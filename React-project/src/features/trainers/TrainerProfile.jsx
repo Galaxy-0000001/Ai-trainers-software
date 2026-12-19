@@ -4,7 +4,7 @@
  *  - trainer: sees everything read-only, and can only raise project tasks / amount
  */
 import { useState } from 'react';
-import { FolderKanban, HandCoins, Pencil, Phone, Trash2, UserRound, Wallet } from 'lucide-react';
+import { AppWindow, FolderKanban, HandCoins, Pencil, Phone, Trash2, UserRound, Wallet } from 'lucide-react';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
 import Loader from '../../components/ui/Loader';
@@ -13,6 +13,7 @@ import Tabs from '../../components/ui/Tabs';
 import { paymentsApi } from '../../api/paymentsApi';
 import { trainersApi } from '../../api/trainersApi';
 import { useFetch } from '../../hooks/useFetch';
+import GreenlightLauncher from '../greenlight/GreenlightLauncher';
 import CommissionTab from '../payments/CommissionTab';
 import PaymentsTab from '../payments/PaymentsTab';
 import ProjectsTab from '../projects/ProjectsTab';
@@ -28,6 +29,7 @@ const TABS = [
   { key: 'payments', label: 'Payments', icon: Wallet },
   { key: 'commission', label: 'Commission', icon: HandCoins },
   { key: 'projects', label: 'Project history', icon: FolderKanban },
+  { key: 'greenlight', label: 'Greenlight', icon: AppWindow },
 ];
 
 export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
@@ -98,6 +100,7 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
       {activeTab === 'payments' && renderPaymentTab(PaymentsTab)}
       {activeTab === 'commission' && renderPaymentTab(CommissionTab)}
       {activeTab === 'projects' && <ProjectsTab trainerId={trainerId} isAdmin={isAdmin} />}
+      {activeTab === 'greenlight' && <GreenlightLauncher loginEmail={trainer.data.greenlite?.email} />}
     </div>
   );
 }

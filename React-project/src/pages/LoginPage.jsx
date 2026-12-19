@@ -1,4 +1,4 @@
-/** One login screen with two modes: AI Trainer (Greenlite email + password), or Admin. */
+/** One login screen, three modes: AI Trainer (Greenlite email + password), Lead, or Admin. */
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ChartNoAxesCombined, HandCoins, ShieldCheck, Users } from 'lucide-react';
@@ -12,6 +12,7 @@ import { useForm } from '../hooks/useForm';
 
 const MODES = {
   trainer: { label: 'AI Trainer', emailLabel: 'Greenlite email', passwordLabel: 'Greenlite password' },
+  lead: { label: 'Lead', emailLabel: 'Email', passwordLabel: 'Password' },
   admin: { label: 'Admin', emailLabel: 'Email', passwordLabel: 'Password' },
 };
 
@@ -46,11 +47,11 @@ export default function LoginPage() {
 
         <div className="relative flex items-center gap-3">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-10 rounded-xl ring-2 ring-white/30" />
-          <span className="text-xl font-bold">AI Trainer Hub</span>
+          <span className="text-lg font-bold">AI Trainer Hub</span>
         </div>
 
         <div className="relative">
-          <h2 className="text-4xl leading-tight font-bold">
+          <h2 className="text-2xl leading-tight font-bold">
             Manage your AI trainers,
             <br />
             from lead to payout.
@@ -77,8 +78,8 @@ export default function LoginPage() {
         <form onSubmit={form.handleSubmit} noValidate className="w-full max-w-sm">
           <div className="mb-8 flex flex-col items-center text-center lg:items-start lg:text-left">
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="mb-4 size-12 lg:hidden" />
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h1>
-            <p className="mt-1 text-sm text-slate-500">Log in to continue</p>
+            <h1 className="text-lg font-bold tracking-tight text-slate-900">Welcome back</h1>
+            <p className="mt-1 text-xs text-slate-500">Log in to continue</p>
           </div>
 
           <div className="grid grid-cols-1 gap-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-200/50">

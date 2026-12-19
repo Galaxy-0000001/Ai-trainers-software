@@ -1,6 +1,6 @@
 /** Leads: people who may become trainers. Add, edit, delete, and convert to a trainer. */
 import { useState } from 'react';
-import { ArrowRightLeft, Mail, Pencil, Phone, Plus, Trash2, UserPlus } from 'lucide-react';
+import { ArrowRightLeft, KeyRound, Mail, Pencil, Phone, Plus, Trash2, UserPlus } from 'lucide-react';
 import LinkedinLink from '../../components/LinkedinLink';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
@@ -13,10 +13,14 @@ import SearchInput from '../../components/ui/SearchInput';
 import Segmented from '../../components/ui/Segmented';
 import { leadsApi } from '../../api/leadsApi';
 import LeadForm from '../../features/leads/LeadForm';
+import LeadStage from '../../features/leads/LeadStage';
 import LeadStatus from '../../features/leads/LeadStatus';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useFetch } from '../../hooks/useFetch';
+import { LEAD_STATUSES } from '../../utils/constants';
 import { formatDate } from '../../utils/format';
+
+const STAGE_FILTERS = [{ value: '', label: 'All statuses' }, ...LEAD_STATUSES];
 
 const STATUS_FILTERS = [
   { value: '', label: 'All' },
@@ -48,9 +52,13 @@ function LeadActions({ lead, onEdit, onDelete }) {
 export default function LeadListPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [stage, setStage] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | lead
   const query = useDebounced(search.trim());
-  const { data: leads, loading, error, reload } = useFetch(() => leadsApi.list({ search: query, status }), [query, status]);
+  const { data: leads, loading, error, reload } = useFetch(
+    () => leadsApi.list({ search: query, status, stage }),
+    [query, status, stage],
+  );
 
   async function saveLead(values) {
     if (editing === 'new') await leadsApi.create(values);
@@ -85,7 +93,21 @@ export default function LeadListPage() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput value={search} onChange={setSearch} placeholder="Search name, email, phone, LinkedIn" />
-        <Segmented options={STATUS_FILTERS} value={status} onChange={setStatus} label="Lead status" />
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={stage}
+            onChange={(event) => setStage(event.target.value)}
+            aria-label="Filter by status"
+            className="rounded-lg border-0 bg-white py-2 pr-8 pl-3 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
+          >
+            {STAGE_FILTERS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <Segmented options={STATUS_FILTERS} value={status} onChange={setStatus} label="Converted or open" />
+        </div>
       </div>
 
       {error && <Alert>{error.message}</Alert>}
@@ -93,8 +115,8 @@ export default function LeadListPage() {
 
       {leads && leads.length === 0 && (
         <Card>
-          <EmptyState title={query || status ? 'No leads match' : 'No leads yet'} icon={UserPlus}>
-            {!query && !status && 'Click "Add lead" to add the first one.'}
+          <EmptyState title={query || status || stage ? 'No leads match' : 'No leads yet'} icon={UserPlus}>
+            {!query && !status && !stage && 'Click "Add lead" to add the first one.'}
           </EmptyState>
         </Card>
       )}
@@ -107,12 +129,22 @@ export default function LeadListPage() {
               <Card key={lead.id} className="!p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-semibold text-slate-900">{lead.name}</p>
-                    <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-slate-500">
+                    <p className="flex items-center gap-1.5 font-semibold text-slate-900">
+                      {lead.name}
+                      {lead.canLogin && (
+                        <span title="Can log in">
+                          <KeyRound className="size-3.5 text-indigo-500" aria-label="Can log in" />
+                        </span>
+                      )}
+                    </p>
+                    <div className="mt-1">
+                      <LeadStage status={lead.status} />
+                    </div>
+                    <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-slate-500">
                       <Mail className="size-3.5 shrink-0" /> {lead.email}
                     </p>
                     {lead.phone && (
-                      <p className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-500">
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
                         <Phone className="size-3.5" /> {lead.phone}
                       </p>
                     )}
@@ -142,6 +174,7 @@ export default function LeadListPage() {
                     <th>Phone no.</th>
                     <th>LinkedIn ID</th>
                     <th>Status</th>
+                    <th>Lead</th>
                     <th>Added</th>
                     <th aria-label="Actions" />
                   </tr>
@@ -149,10 +182,22 @@ export default function LeadListPage() {
                 <tbody>
                   {leads.map((lead) => (
                     <tr key={lead.id} className="hover:bg-slate-50/60">
-                      <td className="font-semibold text-slate-900">{lead.name}</td>
+                      <td className="font-semibold text-slate-900">
+                        <span className="flex items-center gap-1.5">
+                          {lead.name}
+                          {lead.canLogin && (
+                            <span title="Can log in">
+                              <KeyRound className="size-3.5 text-indigo-500" aria-label="Can log in" />
+                            </span>
+                          )}
+                        </span>
+                      </td>
                       <td>{lead.email}</td>
                       <td>{lead.phone || '—'}</td>
                       <td className="max-w-56 truncate">{lead.linkedinId ? <LinkedinLink value={lead.linkedinId} /> : '—'}</td>
+                      <td>
+                        <LeadStage status={lead.status} />
+                      </td>
                       <td>
                         <LeadStatus lead={lead} />
                       </td>

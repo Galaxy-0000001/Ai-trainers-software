@@ -15,7 +15,7 @@ function PlatformAccount({ title, account }) {
           ]}
         />
       ) : (
-        <p className="text-sm text-slate-500">No account added.</p>
+        <p className="text-xs text-slate-500">No account added.</p>
       )}
     </Card>
   );

@@ -1,7 +1,7 @@
 /**
  * Holds the logged-in user for the whole app.
  *   const { user, login, logout } = useAuth();
- *   user.role is 'admin' or 'trainer'.
+ *   user.role is 'admin', 'trainer' or 'lead'.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authApi } from '../api/authApi';
@@ -35,7 +35,7 @@ export function AuthProvider({ children }) {
   }, [logout]);
 
   const login = useCallback(async (kind, credentials) => {
-    const request = kind === 'admin' ? authApi.loginAdmin : authApi.loginTrainer;
+    const request = { admin: authApi.loginAdmin, trainer: authApi.loginTrainer, lead: authApi.loginLead }[kind];
     const { token, user: loggedInUser } = await request(credentials);
     tokenStorage.set(token);
     setUser(loggedInUser);

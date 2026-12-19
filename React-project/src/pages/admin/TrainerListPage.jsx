@@ -85,7 +85,7 @@ export default function TrainerListPage() {
                     <p className="truncate font-semibold text-slate-900">{trainer.name}</p>
                     <span className="font-mono text-xs text-slate-500">{trainer.trainerCode}</span>
                   </div>
-                  <p className="mt-0.5 flex items-center gap-1 text-sm text-slate-500">
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
                     <Phone className="size-3.5" /> {trainer.phone}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">

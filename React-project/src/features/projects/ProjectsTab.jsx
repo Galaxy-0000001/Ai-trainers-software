@@ -1,7 +1,7 @@
 /**
  * Projects: an "All projects" overview plus one tab per assigned project.
- *  Admin:   add / edit / delete projects, add entries.
- *  Trainer: add projects and add entries (numbers can only go up); no edit or delete.
+ *  Admin:   add / edit / delete projects; add, edit and delete weeks.
+ *  Trainer: add projects and add weeks; no edit or delete.
  */
 import { useState } from 'react';
 import { CircleCheckBig, CircleDashed, FolderKanban, IndianRupee, LayoutGrid, ListChecks, Plus } from 'lucide-react';
@@ -18,15 +18,16 @@ import { useFetch } from '../../hooks/useFetch';
 import { labelOf, PLATFORMS, PROJECT_STATUSES } from '../../utils/constants';
 import { cn } from '../../utils/cn';
 import { formatCurrency, formatMoney, formatNumber, ordinal } from '../../utils/format';
-import EntryForm from './EntryForm';
-import ProgressForm from './ProgressForm';
 import ProjectDetail, { STATUS_TONE } from './ProjectDetail';
 import ProjectForm from './ProjectForm';
+import WeekForm from './WeekForm';
+import { weekTotals } from './weekTotals';
 
 const ALL = 'all';
 
+/** Sum of `key` over every project, each project's numbers coming from its weeks. */
 function sum(projects, key) {
-  return projects.reduce((total, project) => total + Number(project[key] ?? 0), 0);
+  return projects.reduce((total, project) => total + Number(weekTotals(project)[key] ?? 0), 0);
 }
 
 function ProjectPills({ projects, active, onChange }) {
@@ -64,7 +65,7 @@ function ProjectPills({ projects, active, onChange }) {
 export default function ProjectsTab({ trainerId, isAdmin }) {
   const { data: projects, loading, error, reload } = useFetch(() => projectsApi.list(trainerId), [trainerId]);
   const [activeId, setActiveId] = useState(ALL);
-  const [modal, setModal] = useState(null); // { type: 'new' | 'edit' | 'progress' | 'entry', project, entry }
+  const [modal, setModal] = useState(null); // { type: 'new' | 'edit' | 'week', project, week }
 
   if (loading && !projects) return <Loader />;
   if (error) return <Alert>{error.message}</Alert>;
@@ -83,22 +84,17 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
     reload();
   }
 
-  async function saveProgress(values) {
-    await projectsApi.updateProgress(trainerId, modal.project.id, values);
+  async function saveWeek(values) {
+    if (modal.week) await projectsApi.updateEntry(trainerId, modal.project.id, modal.week.id, values);
+    else await projectsApi.addWeek(trainerId, modal.project.id, values);
     close();
     reload();
   }
 
-  async function saveEntry(values) {
-    await projectsApi.updateEntry(trainerId, modal.project.id, modal.entry.id, values);
-    close();
-    reload();
-  }
-
-  async function deleteEntry(project, entry) {
-    if (!window.confirm(`Delete the ${ordinal(entry.number)} entry of "${project.projectName}"?`)) return;
+  async function deleteWeek(project, week) {
+    if (!window.confirm(`Delete the ${ordinal(week.number)} week of "${project.projectName}"? Its numbers will be taken off the totals.`)) return;
     try {
-      await projectsApi.removeEntry(trainerId, project.id, entry.id);
+      await projectsApi.removeEntry(trainerId, project.id, week.id);
       reload();
     } catch (deleteError) {
       window.alert(deleteError.message);
@@ -106,7 +102,7 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
   }
 
   async function deleteProject(project) {
-    if (!window.confirm(`Delete project "${project.projectName}" and all its entries?`)) return;
+    if (!window.confirm(`Delete project "${project.projectName}" and all its weeks?`)) return;
     try {
       await projectsApi.remove(trainerId, project.id);
       setActiveId(ALL);
@@ -133,11 +129,11 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
         <ProjectDetail
           project={active}
           isAdmin={isAdmin}
-          onProgress={() => setModal({ type: 'progress', project: active })}
+          onProgress={() => setModal({ type: 'week', project: active })}
           onEdit={() => setModal({ type: 'edit', project: active })}
           onDelete={() => deleteProject(active)}
-          onEditEntry={(entry) => setModal({ type: 'entry', project: active, entry })}
-          onDeleteEntry={(entry) => deleteEntry(active, entry)}
+          onEditEntry={(week) => setModal({ type: 'week', project: active, week })}
+          onDeleteEntry={(week) => deleteWeek(active, week)}
         />
       ) : (
         <>
@@ -157,8 +153,8 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
 
           <Card flush>
             <div className="px-5 py-4">
-              <h3 className="font-semibold text-slate-900">All projects</h3>
-              <p className="text-sm text-slate-500">Open a project's tab to see its entries and add new ones</p>
+              <h3 className="text-sm font-semibold text-slate-900">All projects</h3>
+              <p className="text-xs text-slate-500">Open a project's tab to see its weeks and add the next week</p>
             </div>
 
             {projects.length === 0 ? (
@@ -177,7 +173,7 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
                       <th className="num">Paid</th>
                       <th className="num">Unpaid</th>
                       <th className="num">Paid amount</th>
-                      <th className="num">Entries</th>
+                      <th className="num">Weeks</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -188,14 +184,12 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
                         <td>
                           <Badge tone={STATUS_TONE[project.status]}>{labelOf(PROJECT_STATUSES, project.status)}</Badge>
                         </td>
-                        <td className="num">{formatNumber(project.tasksCompleted)}</td>
-                        <td className="num">{formatNumber(project.tasksPaid)}</td>
-                        <td className="num">{formatNumber(project.unpaidTasks)}</td>
+                        <td className="num">{formatNumber(weekTotals(project).tasksCompleted)}</td>
+                        <td className="num">{formatNumber(weekTotals(project).tasksPaid)}</td>
+                        <td className="num">{formatNumber(weekTotals(project).unpaidTasks)}</td>
                         <td className="num">
-                          <p className="font-semibold text-emerald-700">{formatMoney(project.amountReceived)}</p>
-                          {project.amountReceivedUsd !== null && (
-                            <p className="text-xs text-slate-400">≈ {formatCurrency(project.amountReceivedUsd, 'USD')}</p>
-                          )}
+                          <p className="font-semibold text-emerald-700">{formatMoney(weekTotals(project).amountReceived)}</p>
+                          <p className="text-xs text-slate-400">≈ {formatCurrency(weekTotals(project).amountReceivedUsd, 'USD')}</p>
                         </td>
                         <td className="num">{project.history.length}</td>
                       </tr>
@@ -208,15 +202,12 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
         </>
       )}
 
-      {modal?.type === 'progress' && (
-        <Modal title={`Add entry · ${modal.project.projectName}`} onClose={close}>
-          <ProgressForm project={modal.project} increaseOnly={!isAdmin} onSubmit={saveProgress} onCancel={close} />
-        </Modal>
-      )}
-
-      {modal?.type === 'entry' && (
-        <Modal title={`Edit entry · ${modal.project.projectName}`} onClose={close}>
-          <EntryForm entry={modal.entry} isLatest={modal.entry.id === modal.project.history[0]?.id} onSubmit={saveEntry} onCancel={close} />
+      {modal?.type === 'week' && (
+        <Modal
+          title={`${modal.week ? 'Edit' : 'Add'} ${ordinal(modal.week ? modal.week.number : modal.project.history.length + 1)} week · ${modal.project.projectName}`}
+          onClose={close}
+        >
+          <WeekForm project={modal.project} week={modal.week} onSubmit={saveWeek} onCancel={close} />
         </Modal>
       )}
 

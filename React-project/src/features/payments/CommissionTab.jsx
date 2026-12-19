@@ -9,7 +9,6 @@ import StatCard from '../../components/ui/StatCard';
 import { paymentsApi } from '../../api/paymentsApi';
 import Badge from '../../components/ui/Badge';
 import { formatDate, formatMoney, ordinal } from '../../utils/format';
-import CommissionCalculator from './CommissionCalculator';
 import CommissionForm from './CommissionForm';
 import CommissionStatus from './CommissionStatus';
 import GreenliteAmount from './GreenliteAmount';
@@ -37,12 +36,10 @@ export default function CommissionTab({ trainerId, data, reload, canEdit }) {
         />
       </div>
 
-      <CommissionCalculator totals={summary} />
-
       <Card flush>
         <div className="px-5 py-4">
-          <h3 className="font-semibold text-slate-900">Commission per payment</h3>
-          <p className="text-sm text-slate-500">Mark each bank payment once its commission is paid</p>
+          <h3 className="text-sm font-semibold text-slate-900">Commission per payment</h3>
+          <p className="text-xs text-slate-500">Mark each bank payment once its commission is paid</p>
         </div>
 
         {payments.length === 0 ? (
@@ -74,7 +71,12 @@ export default function CommissionTab({ trainerId, data, reload, canEdit }) {
                     <td>
                       <CommissionStatus paid={payment.commissionPaid} />
                     </td>
-                    <td className="num font-semibold">{payment.commissionPaid ? formatMoney(payment.commissionAmount) : '—'}</td>
+                    <td className="num font-semibold">
+                      {payment.commissionPaid ? formatMoney(payment.commissionAmount) : '—'}
+                      {payment.commissionPercent !== null && (
+                        <span className="ml-1.5 text-xs font-normal text-slate-500">({payment.commissionPercent}%)</span>
+                      )}
+                    </td>
                     <td>{formatDate(payment.commissionPaidDate)}</td>
                     {canEdit && (
                       <td className="text-right">

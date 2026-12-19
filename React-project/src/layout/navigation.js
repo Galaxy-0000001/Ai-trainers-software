@@ -1,4 +1,4 @@
-import { LayoutDashboard, UserPlus, UserRound, Users } from 'lucide-react';
+import { AppWindow, Calculator, LayoutDashboard, ListChecks, UserPlus, UserRound, Users } from 'lucide-react';
 
 /** Menu items for each role. Used by the sidebar (desktop) and bottom bar (phone). */
 export const NAVIGATION = {
@@ -6,6 +6,15 @@ export const NAVIGATION = {
     { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/admin/trainers', label: 'AI Trainers', icon: Users },
     { to: '/admin/leads', label: 'Leads', icon: UserPlus },
+    { to: '/admin/commission-calculator', label: 'Commission calculator', icon: Calculator },
+    { to: '/admin/greenlight', label: 'Greenlight', icon: AppWindow },
   ],
-  trainer: [{ to: '/my-profile', label: 'My profile', icon: UserRound }],
+  trainer: [
+    { to: '/my-profile', label: 'My profile', icon: UserRound },
+    { to: '/greenlight', label: 'Greenlight', icon: AppWindow },
+  ],
+  lead: [
+    { to: '/lead/home', label: 'My onboarding', icon: ListChecks },
+    { to: '/lead/greenlight', label: 'Greenlight', icon: AppWindow },
+  ],
 };
