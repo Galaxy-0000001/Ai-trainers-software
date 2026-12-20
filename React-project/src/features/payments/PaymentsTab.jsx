@@ -18,7 +18,7 @@ function AmountCell({ value, currency }) {
   return <span className="font-semibold text-slate-900">{formatCurrency(value, currency)}</span>;
 }
 
-export default function PaymentsTab({ trainerId, data, reload, canEdit, canDelete = canEdit }) {
+export default function PaymentsTab({ trainerId, data, reload, canEdit, canDelete = canEdit, canEditFinancials = canEdit }) {
   const [editing, setEditing] = useState(null); // null | 'new' | payment
   const [viewing, setViewing] = useState(null); // payment shown in the details popup
   const { payments, summary } = data;
@@ -146,6 +146,7 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit, canDelet
           <PaymentForm
             payment={editing === 'new' ? null : editing}
             number={editing === 'new' ? payments.length + 1 : editing.number}
+            canEditFinancials={canEditFinancials}
             onSubmit={savePayment}
             onCancel={() => setEditing(null)}
           />

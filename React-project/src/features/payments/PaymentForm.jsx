@@ -64,18 +64,19 @@ function formatWeekDate(value) {
 }
 
 /** number: which payment this is for the trainer (1 = first). */
-export default function PaymentForm({ payment, number, onSubmit, onCancel }) {
+export default function PaymentForm({ payment, number, onSubmit, onCancel, canEditFinancials = true }) {
   const [attachmentLoading, setAttachmentLoading] = useState(false);
   const [attachmentError, setAttachmentError] = useState('');
   const form = useForm(toFormValues(payment), (values) =>
     onSubmit({ ...values, commissionPaid: values.commissionPaid === 'yes' }),
   );
 
-  const field = (name) => ({
+  const field = (name, disabled = false) => ({
     name,
     value: form.values[name],
     onChange: form.handleChange,
     error: form.errors[name],
+    disabled,
   });
 
   const commissionPaid = form.values.commissionPaid === 'yes';
@@ -93,10 +94,11 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel }) {
     }
   }
 
-  const commissionField = (name) => ({ ...field(name), onChange: handleCommissionInput });
+  const commissionField = (name, disabled = false) => ({ ...field(name, disabled), onChange: handleCommissionInput });
   const calculatedCommission = commissionOf(form.values);
   const commissionIsCalculated =
     calculatedCommission !== null && Number(form.values.commissionAmount) === calculatedCommission && form.values.commissionAmount !== '';
+  const financialFieldsLocked = Boolean(payment) && !canEditFinancials;
 
   function handleAttachmentChange(event) {
     const file = event.target.files?.[0];
@@ -175,13 +177,18 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel }) {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Step number={2} title="Withdrawn from Greenlite">
-          <UsdInrFields form={form} names={{ usd: 'withdrawalAmountUsd', price: 'dollarPrice', inr: 'withdrawalAmountInr' }} required />
-          <FormField label="Paid tasks" type="number" inputMode="numeric" min="0" step="1" {...field('tasksPaid')} />
+          <UsdInrFields
+            form={form}
+            names={{ usd: 'withdrawalAmountUsd', price: 'dollarPrice', inr: 'withdrawalAmountInr' }}
+            required
+            disabled={financialFieldsLocked}
+          />
+          <FormField label="Paid tasks" type="number" inputMode="numeric" min="0" step="1" {...field('tasksPaid', financialFieldsLocked)} />
         </Step>
 
         <Step number={3} title="Received in bank">
-          <AffixInput label="Amount received" prefix="₹" placeholder="0.00" step="0.01" {...commissionField('receivedAmount')} />
-          <FormField label="Received date" type="date" {...field('receivedDate')} />
+          <AffixInput label="Amount received" prefix="₹" placeholder="0.00" step="0.01" {...commissionField('receivedAmount', financialFieldsLocked)} />
+          <FormField label="Received date" type="date" {...field('receivedDate', financialFieldsLocked)} />
         </Step>
       </div>
 

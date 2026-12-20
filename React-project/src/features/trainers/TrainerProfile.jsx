@@ -85,7 +85,17 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
     if (!payments.data) return <Loader />;
     const canEdit = permissions.canEdit ?? isAdmin;
     const canDelete = permissions.canDelete ?? isAdmin;
-    return <Tab trainerId={trainerId} data={payments.data} reload={payments.reload} canEdit={canEdit} canDelete={canDelete} />;
+    const canEditFinancials = permissions.canEditFinancials ?? isAdmin;
+    return (
+      <Tab
+        trainerId={trainerId}
+        data={payments.data}
+        reload={payments.reload}
+        canEdit={canEdit}
+        canDelete={canDelete}
+        canEditFinancials={canEditFinancials}
+      />
+    );
   }
 
   return (
@@ -95,7 +105,7 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
 
       {activeTab === 'basic' && <BasicInfoTab trainer={trainer.data} />}
       {activeTab === 'contact' && <ContactInfoTab trainer={trainer.data} />}
-      {activeTab === 'payments' && renderPaymentTab(PaymentsTab, { canEdit: true, canDelete: isAdmin })}
+      {activeTab === 'payments' && renderPaymentTab(PaymentsTab, { canEdit: true, canDelete: isAdmin, canEditFinancials: isAdmin })}
       {activeTab === 'commission' && renderPaymentTab(CommissionTab)}
     </div>
   );

@@ -7,7 +7,7 @@
 import { Calculator } from 'lucide-react';
 import AffixInput from './AffixInput';
 
-export default function UsdInrFields({ form, names, required = false, labels = {} }) {
+export default function UsdInrFields({ form, names, required = false, labels = {}, disabled = false }) {
   const { usd, price, inr } = names;
 
   const field = (name) => ({
@@ -15,6 +15,7 @@ export default function UsdInrFields({ form, names, required = false, labels = {
     value: form.values[name],
     onChange: form.handleChange,
     error: form.errors[name],
+    disabled,
   });
 
   /** Typing the $ amount or the dollar price fills the ₹ amount ($ × price). */
@@ -32,13 +33,14 @@ export default function UsdInrFields({ form, names, required = false, labels = {
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <AffixInput label={labels.usd ?? 'Amount in USD'} prefix="$" required={required} placeholder="0.00" step="0.01" {...conversionField(usd)} />
-        <AffixInput label="Dollar price" prefix="₹" suffix="/ $" placeholder="e.g. 92.47" step="0.0001" {...conversionField(price)} />
+        <AffixInput label={labels.usd ?? 'Amount in USD'} prefix="$" required={required} disabled={disabled} placeholder="0.00" step="0.01" {...conversionField(usd)} />
+        <AffixInput label="Dollar price" prefix="₹" suffix="/ $" disabled={disabled} placeholder="e.g. 92.47" step="0.0001" {...conversionField(price)} />
       </div>
       <AffixInput
         label={labels.inr ?? 'Amount in INR'}
         prefix="₹"
         required={required}
+        disabled={disabled}
         placeholder="0.00"
         step="0.01"
         highlight={canConvert}
