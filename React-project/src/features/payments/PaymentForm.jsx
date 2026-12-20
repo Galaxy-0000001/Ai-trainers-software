@@ -40,12 +40,13 @@ function toFormValues(payment) {
   };
 }
 
-function Step({ number, title, columns = 1, className, children }) {
+function Step({ number, title, columns = 1, className, adminOnly = false, children }) {
   return (
-    <fieldset className={cn('rounded-xl border border-slate-200 px-4 pt-1 pb-4', className)}>
+    <fieldset className={cn('rounded-xl border border-slate-200 px-4 pt-1 pb-4', adminOnly && 'bg-slate-50', className)}>
       <legend className="flex items-center gap-2 px-1 text-sm font-semibold text-slate-900">
         <span className="grid size-5 place-items-center rounded-full bg-indigo-600 text-[11px] text-white">{number}</span>
         {title}
+        {adminOnly && <span className="text-xs font-normal text-slate-500">· filled in by admin</span>}
       </legend>
       <div className={cn('grid grid-cols-1 gap-3', columns === 2 && 'sm:grid-cols-2', columns === 3 && 'sm:grid-cols-3', columns === 4 && 'sm:grid-cols-4')}>
         {children}
@@ -98,7 +99,8 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
   const calculatedCommission = commissionOf(form.values);
   const commissionIsCalculated =
     calculatedCommission !== null && Number(form.values.commissionAmount) === calculatedCommission && form.values.commissionAmount !== '';
-  const financialFieldsLocked = Boolean(payment) && !canEditFinancials;
+  // Sections 2-4 are filled in by admins only, both when adding and when editing.
+  const financialFieldsLocked = !canEditFinancials;
 
   function handleAttachmentChange(event) {
     const file = event.target.files?.[0];
@@ -176,25 +178,25 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
       </Step>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Step number={2} title="Withdrawn from Greenlite">
+        <Step number={2} title="Withdrawn from Greenlite" adminOnly={financialFieldsLocked}>
           <UsdInrFields
             form={form}
             names={{ usd: 'withdrawalAmountUsd', price: 'dollarPrice', inr: 'withdrawalAmountInr' }}
-            required
+            required={!financialFieldsLocked}
             disabled={financialFieldsLocked}
           />
           <FormField label="Paid tasks" type="number" inputMode="numeric" min="0" step="1" {...field('tasksPaid', financialFieldsLocked)} />
         </Step>
 
-        <Step number={3} title="Received in bank">
+        <Step number={3} title="Received in bank" adminOnly={financialFieldsLocked}>
           <AffixInput label="Amount received" prefix="₹" placeholder="0.00" step="0.01" {...commissionField('receivedAmount', financialFieldsLocked)} />
           <FormField label="Received date" type="date" {...field('receivedDate', financialFieldsLocked)} />
         </Step>
       </div>
 
-      <Step number={4} title="Commission & notes" columns={4}>
-        <FormField label="Commission paid?" as="select" options={YES_NO} {...commissionField('commissionPaid')} />
-        <AffixInput label="Commission %" prefix="%" placeholder="e.g. 20" step="0.01" max="100" {...commissionField('commissionPercent')} />
+      <Step number={4} title="Commission & notes" columns={4} adminOnly={financialFieldsLocked}>
+        <FormField label="Commission paid?" as="select" options={YES_NO} {...commissionField('commissionPaid', financialFieldsLocked)} />
+        <AffixInput label="Commission %" prefix="%" placeholder="e.g. 20" step="0.01" max="100" {...commissionField('commissionPercent', financialFieldsLocked)} />
         {commissionPaid && (
           <>
             <AffixInput
@@ -212,12 +214,12 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
                   </span>
                 )
               }
-              {...field('commissionAmount')}
+              {...field('commissionAmount', financialFieldsLocked)}
             />
-            <FormField label="Paid on" type="date" {...field('commissionPaidDate')} />
+            <FormField label="Paid on" type="date" {...field('commissionPaidDate', financialFieldsLocked)} />
           </>
         )}
-        <FormField label="Notes" className="sm:col-span-4" {...field('notes')} />
+        <FormField label="Notes" className="sm:col-span-4" {...field('notes', financialFieldsLocked)} />
       </Step>
 
       <FormActions onCancel={onCancel} submitting={form.submitting || attachmentLoading} submitLabel="Save payment" />
