@@ -1,7 +1,9 @@
 /** Popup with everything about one payment: amounts in $ and ₹, bank, commission, notes. */
-import { CalendarClock, CircleCheckBig, HandCoins, Landmark, NotebookPen, Pencil } from 'lucide-react';
+import { CalendarClock, CalendarDays, CircleCheckBig, HandCoins, Image as ImageIcon, Landmark, NotebookPen, Pencil } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
+import { paymentsApi } from '../../api/paymentsApi';
 import { cn } from '../../utils/cn';
 import { formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal } from '../../utils/format';
 import CommissionStatus from './CommissionStatus';
@@ -43,6 +45,39 @@ function Detail({ icon: Icon, label, tone, children }) {
 }
 
 export default function PaymentDetails({ payment, canEdit, onEdit, onClose }) {
+  const [attachmentData, setAttachmentData] = useState('');
+  const [attachmentLoading, setAttachmentLoading] = useState(false);
+  const [attachmentError, setAttachmentError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    if (!payment.hasAttachment) {
+      setAttachmentData('');
+      setAttachmentLoading(false);
+      setAttachmentError('');
+      return () => {
+        active = false;
+      };
+    }
+
+    setAttachmentLoading(true);
+    paymentsApi
+      .getAttachment(payment.trainerId, payment.id)
+      .then(({ dataUrl }) => {
+        if (active) setAttachmentData(dataUrl);
+      })
+      .catch((error) => {
+        if (active) setAttachmentError(error.message);
+      })
+      .finally(() => {
+        if (active) setAttachmentLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [payment.hasAttachment, payment.id, payment.trainerId]);
+
   return (
     <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gradient-to-r from-indigo-50 to-violet-50 px-4 py-3">
@@ -67,6 +102,27 @@ export default function PaymentDetails({ payment, canEdit, onEdit, onClose }) {
         <Detail icon={CircleCheckBig} label="Paid tasks" tone="bg-sky-50 text-sky-600">
           <p className="text-base font-bold tabular-nums">{payment.tasksPaid === null ? '—' : formatNumber(payment.tasksPaid)}</p>
         </Detail>
+        <Detail icon={CalendarDays} label="Week covered" tone="bg-indigo-50 text-indigo-600">
+          <p className="font-semibold">
+            {payment.weekStartDate && payment.weekEndDate
+              ? `${formatDate(payment.weekStartDate)} to ${formatDate(payment.weekEndDate)}`
+              : 'Not specified'}
+          </p>
+        </Detail>
+        <Detail icon={CircleCheckBig} label="Approved" tone="bg-sky-50 text-sky-600">
+          <p className="font-semibold">
+            {payment.approvedTasks === null ? '—' : `${formatNumber(payment.approvedTasks)} tasks`}
+          </p>
+          <p className="font-semibold">
+            {formatCurrency(payment.approvedAmountUsd, 'USD')} · {formatMoney(payment.approvedAmount)}
+          </p>
+          {payment.approvedExchangeRate && (
+            <p className="text-xs text-slate-500">1 USD = {formatMoney(payment.approvedExchangeRate)}</p>
+          )}
+          <p className="text-xs text-slate-500">
+            {payment.approvedDate ? `Approved on ${formatDate(payment.approvedDate)}` : 'Approval date not set'}
+          </p>
+        </Detail>
         <Detail icon={Landmark} label="Received in bank" tone="bg-emerald-50 text-emerald-600">
           <p className="text-base font-bold text-emerald-700 tabular-nums">{formatMoney(payment.receivedAmount)}</p>
           <p className="text-xs text-slate-500">{payment.receivedDate ? `on ${formatDate(payment.receivedDate)}` : 'Not received yet'}</p>
@@ -82,6 +138,13 @@ export default function PaymentDetails({ payment, canEdit, onEdit, onClose }) {
         <Detail icon={NotebookPen} label="Notes" tone="bg-amber-50 text-amber-600">
           <p className={cn('break-words whitespace-pre-wrap', !payment.notes && 'text-slate-400')}>{payment.notes || 'No notes'}</p>
         </Detail>
+        {payment.hasAttachment && (
+          <Detail icon={ImageIcon} label="Payment image" tone="bg-sky-50 text-sky-600">
+            {attachmentLoading ? <p className="text-slate-500">Loading image…</p> : null}
+            {attachmentError ? <p className="text-rose-600">{attachmentError}</p> : null}
+            {attachmentData && <img src={attachmentData} alt="Payment attachment" className="max-h-64 max-w-full rounded-lg object-contain" />}
+          </Detail>
+        )}
       </div>
 
       <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">

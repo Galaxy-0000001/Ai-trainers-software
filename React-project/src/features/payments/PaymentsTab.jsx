@@ -18,7 +18,7 @@ function AmountCell({ value, currency }) {
   return <span className="font-semibold text-slate-900">{formatCurrency(value, currency)}</span>;
 }
 
-export default function PaymentsTab({ trainerId, data, reload, canEdit }) {
+export default function PaymentsTab({ trainerId, data, reload, canEdit, canDelete = canEdit }) {
   const [editing, setEditing] = useState(null); // null | 'new' | payment
   const [viewing, setViewing] = useState(null); // payment shown in the details popup
   const { payments, summary } = data;
@@ -84,7 +84,7 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit }) {
                   <th className="num">Paid tasks</th>
                   <th className="num">Received in bank</th>
                   <th>Commission</th>
-                  {canEdit && <th aria-label="Actions" />}
+                  {(canEdit || canDelete) && <th aria-label="Actions" />}
                 </tr>
               </thead>
               <tbody>
@@ -111,11 +111,11 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit }) {
                         {payment.commissionPaid && <span className="tabular-nums">{formatMoney(payment.commissionAmount)}</span>}
                       </div>
                     </td>
-                    {canEdit && (
+                    {(canEdit || canDelete) && (
                       <td>
                         <div className="flex justify-end gap-1" onClick={(event) => event.stopPropagation()}>
-                          <Button variant="ghost" size="sm" icon={Pencil} onClick={() => setEditing(payment)} aria-label="Edit payment" />
-                          <Button variant="ghost" size="sm" icon={Trash2} className="text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => deletePayment(payment)} aria-label="Delete payment" />
+                          {canEdit && <Button variant="ghost" size="sm" icon={Pencil} onClick={() => setEditing(payment)} aria-label="Edit payment" />}
+                          {canDelete && <Button variant="ghost" size="sm" icon={Trash2} className="text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => deletePayment(payment)} aria-label="Delete payment" />}
                         </div>
                       </td>
                     )}
@@ -128,7 +128,7 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit }) {
       </Card>
 
       {viewing && (
-        <Modal title="Payment details" onClose={() => setViewing(null)}>
+        <Modal title="Payment details" size="lg" onClose={() => setViewing(null)}>
           <PaymentDetails
             payment={viewing}
             canEdit={canEdit}

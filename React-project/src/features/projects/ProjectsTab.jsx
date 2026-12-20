@@ -1,7 +1,6 @@
 /**
  * Projects: an "All projects" overview plus one tab per assigned project.
- *  Admin:   add / edit / delete projects; add, edit and delete weeks.
- *  Trainer: add projects and add weeks; no edit or delete.
+ * Admins can add, edit and delete projects; trainers can add projects.
  */
 import { useState } from 'react';
 import { CircleCheckBig, CircleDashed, FolderKanban, IndianRupee, LayoutGrid, ListChecks, Plus } from 'lucide-react';
@@ -17,17 +16,20 @@ import { projectsApi } from '../../api/projectsApi';
 import { useFetch } from '../../hooks/useFetch';
 import { labelOf, PLATFORMS, PROJECT_STATUSES } from '../../utils/constants';
 import { cn } from '../../utils/cn';
-import { formatCurrency, formatMoney, formatNumber, ordinal } from '../../utils/format';
+import { formatMoney, formatNumber } from '../../utils/format';
 import ProjectDetail, { STATUS_TONE } from './ProjectDetail';
 import ProjectForm from './ProjectForm';
-import WeekForm from './WeekForm';
-import { weekTotals } from './weekTotals';
 
 const ALL = 'all';
 
-/** Sum of `key` over every project, each project's numbers coming from its weeks. */
+/** Sum a project total, calculating unpaid tasks from completed and paid totals. */
 function sum(projects, key) {
-  return projects.reduce((total, project) => total + Number(weekTotals(project)[key] ?? 0), 0);
+  return projects.reduce((total, project) => {
+    const value = key === 'unpaidTasks'
+      ? Math.max(0, Number(project.tasksCompleted ?? 0) - Number(project.tasksPaid ?? 0))
+      : Number(project[key] ?? 0);
+    return total + value;
+  }, 0);
 }
 
 function ProjectPills({ projects, active, onChange }) {
@@ -63,11 +65,12 @@ function ProjectPills({ projects, active, onChange }) {
 }
 
 export default function ProjectsTab({ trainerId, isAdmin }) {
-  const { data: projects, loading, error, reload } = useFetch(() => projectsApi.list(trainerId), [trainerId]);
+  const { data: fetchedProjects, loading, error, reload } = useFetch(() => projectsApi.list(trainerId), [trainerId]);
+  const projects = Array.isArray(fetchedProjects) ? fetchedProjects : [];
   const [activeId, setActiveId] = useState(ALL);
-  const [modal, setModal] = useState(null); // { type: 'new' | 'edit' | 'week', project, week }
+  const [modal, setModal] = useState(null); // { type: 'new' | 'edit', project }
 
-  if (loading && !projects) return <Loader />;
+  if (loading && !fetchedProjects) return <Loader />;
   if (error) return <Alert>{error.message}</Alert>;
 
   const close = () => setModal(null);
@@ -84,25 +87,8 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
     reload();
   }
 
-  async function saveWeek(values) {
-    if (modal.week) await projectsApi.updateEntry(trainerId, modal.project.id, modal.week.id, values);
-    else await projectsApi.addWeek(trainerId, modal.project.id, values);
-    close();
-    reload();
-  }
-
-  async function deleteWeek(project, week) {
-    if (!window.confirm(`Delete the ${ordinal(week.number)} week of "${project.projectName}"? Its numbers will be taken off the totals.`)) return;
-    try {
-      await projectsApi.removeEntry(trainerId, project.id, week.id);
-      reload();
-    } catch (deleteError) {
-      window.alert(deleteError.message);
-    }
-  }
-
   async function deleteProject(project) {
-    if (!window.confirm(`Delete project "${project.projectName}" and all its weeks?`)) return;
+    if (!window.confirm(`Delete project "${project.projectName}"?`)) return;
     try {
       await projectsApi.remove(trainerId, project.id);
       setActiveId(ALL);
@@ -111,8 +97,6 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
       window.alert(deleteError.message);
     }
   }
-
-  const totalUsd = sum(projects, 'amountReceivedUsd');
 
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -129,11 +113,8 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
         <ProjectDetail
           project={active}
           isAdmin={isAdmin}
-          onProgress={() => setModal({ type: 'week', project: active })}
           onEdit={() => setModal({ type: 'edit', project: active })}
           onDelete={() => deleteProject(active)}
-          onEditEntry={(week) => setModal({ type: 'week', project: active, week })}
-          onDeleteEntry={(week) => deleteWeek(active, week)}
         />
       ) : (
         <>
@@ -147,14 +128,13 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
               tone="emerald"
               label="Total paid amount"
               value={formatMoney(sum(projects, 'amountReceived'))}
-              hint={totalUsd > 0 ? `≈ ${formatCurrency(totalUsd, 'USD')}` : undefined}
             />
           </div>
 
           <Card flush>
             <div className="px-5 py-4">
               <h3 className="text-sm font-semibold text-slate-900">All projects</h3>
-              <p className="text-xs text-slate-500">Open a project's tab to see its weeks and add the next week</p>
+              <p className="text-xs text-slate-500">Project status and current totals</p>
             </div>
 
             {projects.length === 0 ? (
@@ -173,7 +153,6 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
                       <th className="num">Paid</th>
                       <th className="num">Unpaid</th>
                       <th className="num">Paid amount</th>
-                      <th className="num">Weeks</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -184,14 +163,12 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
                         <td>
                           <Badge tone={STATUS_TONE[project.status]}>{labelOf(PROJECT_STATUSES, project.status)}</Badge>
                         </td>
-                        <td className="num">{formatNumber(weekTotals(project).tasksCompleted)}</td>
-                        <td className="num">{formatNumber(weekTotals(project).tasksPaid)}</td>
-                        <td className="num">{formatNumber(weekTotals(project).unpaidTasks)}</td>
+                        <td className="num">{formatNumber(project.tasksCompleted)}</td>
+                        <td className="num">{formatNumber(project.tasksPaid)}</td>
+                        <td className="num">{formatNumber(Math.max(0, Number(project.tasksCompleted) - Number(project.tasksPaid)))}</td>
                         <td className="num">
-                          <p className="font-semibold text-emerald-700">{formatMoney(weekTotals(project).amountReceived)}</p>
-                          <p className="text-xs text-slate-400">≈ {formatCurrency(weekTotals(project).amountReceivedUsd, 'USD')}</p>
+                          <p className="font-semibold text-emerald-700">{formatMoney(project.amountReceived)}</p>
                         </td>
-                        <td className="num">{project.history.length}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -200,15 +177,6 @@ export default function ProjectsTab({ trainerId, isAdmin }) {
             )}
           </Card>
         </>
-      )}
-
-      {modal?.type === 'week' && (
-        <Modal
-          title={`${modal.week ? 'Edit' : 'Add'} ${ordinal(modal.week ? modal.week.number : modal.project.history.length + 1)} week · ${modal.project.projectName}`}
-          onClose={close}
-        >
-          <WeekForm project={modal.project} week={modal.week} onSubmit={saveWeek} onCancel={close} />
-        </Modal>
       )}
 
       {(modal?.type === 'new' || modal?.type === 'edit') && (

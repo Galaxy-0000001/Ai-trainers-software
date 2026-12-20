@@ -11,7 +11,6 @@ export const NAVIGATION = {
   ],
   trainer: [
     { to: '/my-profile', label: 'My profile', icon: UserRound },
-    { to: '/greenlight', label: 'Greenlight', icon: AppWindow },
   ],
   lead: [
     { to: '/lead/home', label: 'My onboarding', icon: ListChecks },

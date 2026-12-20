@@ -1,5 +1,6 @@
 /** Add or edit one Greenlite payment: Greenlite amount -> bank -> commission. */
-import { Calculator, CalendarClock } from 'lucide-react';
+import { useState } from 'react';
+import { Calculator } from 'lucide-react';
 import AffixInput from '../../components/ui/AffixInput';
 import Alert from '../../components/ui/Alert';
 import UsdInrFields from '../../components/ui/UsdInrFields';
@@ -8,7 +9,7 @@ import FormActions from '../../components/ui/FormActions';
 import FormField from '../../components/ui/FormField';
 import { useForm } from '../../hooks/useForm';
 import { cn } from '../../utils/cn';
-import { formatDateTime, formatMoney, ordinal } from '../../utils/format';
+import { formatMoney, ordinal } from '../../utils/format';
 
 const YES_NO = [
   { value: 'no', label: 'No' },
@@ -21,6 +22,14 @@ function toFormValues(payment) {
     dollarPrice: payment?.exchangeRate ?? '', // ₹ for 1 $, only used to fill the INR amount
     withdrawalAmountInr: payment?.withdrawalAmount ?? '',
     tasksPaid: payment?.tasksPaid ?? '',
+    weekStartDate: payment?.weekStartDate ?? '',
+    weekEndDate: payment?.weekEndDate ?? '',
+    approvedDate: payment?.approvedDate ?? '',
+    approvedAmountUsd: payment?.approvedAmountUsd ?? '',
+    approvedExchangeRate: payment?.approvedExchangeRate ?? '',
+    approvedAmount: payment?.approvedAmount ?? '',
+    approvedTasks: payment?.approvedTasks ?? '',
+    attachmentData: '',
     receivedAmount: payment?.receivedAmount ?? '',
     receivedDate: payment?.receivedDate ?? '',
     commissionPaid: payment?.commissionPaid ? 'yes' : 'no',
@@ -38,15 +47,26 @@ function Step({ number, title, columns = 1, className, children }) {
         <span className="grid size-5 place-items-center rounded-full bg-indigo-600 text-[11px] text-white">{number}</span>
         {title}
       </legend>
-      <div className={cn('grid grid-cols-1 gap-3', columns === 3 && 'sm:grid-cols-3', columns === 4 && 'sm:grid-cols-4')}>
+      <div className={cn('grid grid-cols-1 gap-3', columns === 2 && 'sm:grid-cols-2', columns === 3 && 'sm:grid-cols-3', columns === 4 && 'sm:grid-cols-4')}>
         {children}
       </div>
     </fieldset>
   );
 }
 
+function formatWeekDate(value) {
+  const date = new Date(`${value}T00:00:00`);
+  const day = date.getDate();
+  const lastTwoDigits = day % 100;
+  const suffix = lastTwoDigits >= 11 && lastTwoDigits <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] ?? 'th';
+  const month = date.toLocaleDateString('en-US', { month: 'short' });
+  return `${month} ${day}${suffix}, ${date.getFullYear()}`;
+}
+
 /** number: which payment this is for the trainer (1 = first). */
 export default function PaymentForm({ payment, number, onSubmit, onCancel }) {
+  const [attachmentLoading, setAttachmentLoading] = useState(false);
+  const [attachmentError, setAttachmentError] = useState('');
   const form = useForm(toFormValues(payment), (values) =>
     onSubmit({ ...values, commissionPaid: values.commissionPaid === 'yes' }),
   );
@@ -59,14 +79,11 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel }) {
   });
 
   const commissionPaid = form.values.commissionPaid === 'yes';
-
-  /** Received amount × commission % ÷ 100, or null if either is missing. */
   const commissionOf = (values) =>
     values.receivedAmount === '' || values.commissionPercent === ''
       ? null
       : Math.round(((Number(values.receivedAmount) * Number(values.commissionPercent)) / 100) * 100) / 100;
 
-  /** Changing the received amount, the % or "paid?" fills the commission amount. It can still be edited. */
   function handleCommissionInput(event) {
     form.handleChange(event);
     const next = { ...form.values, [event.target.name]: event.target.value };
@@ -81,34 +98,97 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel }) {
   const commissionIsCalculated =
     calculatedCommission !== null && Number(form.values.commissionAmount) === calculatedCommission && form.values.commissionAmount !== '';
 
+  function handleAttachmentChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      form.setValue('attachmentData', '');
+      setAttachmentError('Choose a JPEG, PNG, GIF or WebP image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      form.setValue('attachmentData', '');
+      setAttachmentError('Image must be 5 MB or smaller.');
+      return;
+    }
+
+    setAttachmentError('');
+    setAttachmentLoading(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      form.setValue('attachmentData', String(reader.result));
+      setAttachmentLoading(false);
+    };
+    reader.onerror = () => {
+      setAttachmentError('Could not read the selected image.');
+      setAttachmentLoading(false);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleSubmit(event) {
+    if (attachmentLoading) {
+      event.preventDefault();
+      return;
+    }
+    form.handleSubmit(event);
+  }
+
   return (
-    <form className="grid grid-cols-1 gap-4" onSubmit={form.handleSubmit} noValidate>
+    <form className="grid grid-cols-1 gap-4" onSubmit={handleSubmit} noValidate>
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-indigo-50/70 px-3 py-1.5 text-sm">
-        <Badge tone="indigo">{ordinal(number)} payment</Badge>
-        <span className="flex items-center gap-1.5 text-xs text-slate-600">
-          <CalendarClock className="size-3.5" aria-hidden="true" />
-          {payment ? `Entered on ${formatDateTime(payment.createdAt)}` : 'Date & time are recorded when you save'}
+        <span className="font-semibold text-indigo-900">
+          {form.values.weekStartDate && form.values.weekEndDate
+            ? `Week of ${formatWeekDate(form.values.weekStartDate)} - ${formatWeekDate(form.values.weekEndDate)}`
+            : 'Week covered'}
         </span>
+        <Badge tone="indigo">{ordinal(number)} payment</Badge>
       </div>
 
       <Alert>{form.formError}</Alert>
 
+      <Step number={1} title="Week covered" columns={2}>
+        <FormField label="Week start date" type="date" {...field('weekStartDate')} />
+        <FormField label="Week end date" type="date" {...field('weekEndDate')} />
+        <FormField label="Approved date" type="date" {...field('approvedDate')} />
+        <UsdInrFields
+          form={form}
+          names={{ usd: 'approvedAmountUsd', price: 'approvedExchangeRate', inr: 'approvedAmount' }}
+          labels={{ usd: 'Approved amount (USD)', inr: 'Approved amount (INR)' }}
+        />
+        <FormField label="Total approved tasks" type="number" inputMode="numeric" min="0" step="1" {...field('approvedTasks')} />
+        <FormField
+          label="Attach one image"
+          type="file"
+          accept="image/jpeg,image/png,image/gif,image/webp"
+          name="paymentImage"
+          onChange={handleAttachmentChange}
+          error={attachmentError}
+          hint={payment?.hasAttachment ? 'An existing image remains unless replaced.' : 'JPEG, PNG, GIF or WebP · up to 5 MB'}
+        />
+        {form.values.attachmentData && (
+          <img src={form.values.attachmentData} alt="Payment attachment preview" className="max-h-48 max-w-full rounded-lg object-contain" />
+        )}
+      </Step>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Step number={1} title="Withdrawn from Greenlite">
+        <Step number={2} title="Withdrawn from Greenlite">
           <UsdInrFields form={form} names={{ usd: 'withdrawalAmountUsd', price: 'dollarPrice', inr: 'withdrawalAmountInr' }} required />
           <FormField label="Paid tasks" type="number" inputMode="numeric" min="0" step="1" {...field('tasksPaid')} />
         </Step>
 
-        <Step number={2} title="Received in bank">
+        <Step number={3} title="Received in bank">
           <AffixInput label="Amount received" prefix="₹" placeholder="0.00" step="0.01" {...commissionField('receivedAmount')} />
           <FormField label="Received date" type="date" {...field('receivedDate')} />
         </Step>
       </div>
 
-      <Step number={3} title="Commission & notes" columns={4}>
+      <Step number={4} title="Commission & notes" columns={4}>
         <FormField label="Commission paid?" as="select" options={YES_NO} {...commissionField('commissionPaid')} />
         <AffixInput label="Commission %" prefix="%" placeholder="e.g. 20" step="0.01" max="100" {...commissionField('commissionPercent')} />
-        {commissionPaid ? (
+        {commissionPaid && (
           <>
             <AffixInput
               label="Commission amount"
@@ -129,26 +209,11 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel }) {
             />
             <FormField label="Paid on" type="date" {...field('commissionPaidDate')} />
           </>
-        ) : (
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <span className="text-sm font-medium text-slate-700">Commission due</span>
-            <div
-              className={cn(
-                'flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm ring-1 ring-inset',
-                calculatedCommission === null ? 'bg-slate-50 text-slate-400 ring-slate-200' : 'bg-amber-50 font-semibold text-amber-800 ring-amber-200',
-              )}
-            >
-              <Calculator className="size-4 shrink-0" aria-hidden="true" />
-              {calculatedCommission === null
-                ? 'Enter amount received and commission %'
-                : `${formatMoney(calculatedCommission)} (${form.values.commissionPercent}% of ${formatMoney(form.values.receivedAmount)})`}
-            </div>
-          </div>
         )}
         <FormField label="Notes" className="sm:col-span-4" {...field('notes')} />
       </Step>
 
-      <FormActions onCancel={onCancel} submitting={form.submitting} submitLabel="Save payment" />
+      <FormActions onCancel={onCancel} submitting={form.submitting || attachmentLoading} submitLabel="Save payment" />
     </form>
   );
 }

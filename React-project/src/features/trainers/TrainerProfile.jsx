@@ -1,10 +1,10 @@
 /**
  * The trainer details page, shared by both roles:
- *  - admin:   can press Edit (all details become a form), add payments, set commission, manage projects
- *  - trainer: sees everything read-only, and can only raise project tasks / amount
+ *  - admin:   can press Edit (all details become a form), add payments and set commission
+ *  - trainer: sees trainer details read-only
  */
 import { useState } from 'react';
-import { AppWindow, FolderKanban, HandCoins, Pencil, Phone, Trash2, UserRound, Wallet } from 'lucide-react';
+import { HandCoins, Pencil, Phone, Trash2, UserRound, Wallet } from 'lucide-react';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
 import Loader from '../../components/ui/Loader';
@@ -13,10 +13,8 @@ import Tabs from '../../components/ui/Tabs';
 import { paymentsApi } from '../../api/paymentsApi';
 import { trainersApi } from '../../api/trainersApi';
 import { useFetch } from '../../hooks/useFetch';
-import GreenlightLauncher from '../greenlight/GreenlightLauncher';
 import CommissionTab from '../payments/CommissionTab';
 import PaymentsTab from '../payments/PaymentsTab';
-import ProjectsTab from '../projects/ProjectsTab';
 import BasicInfoTab from './tabs/BasicInfoTab';
 import ContactInfoTab from './tabs/ContactInfoTab';
 import TrainerForm from './TrainerForm';
@@ -28,8 +26,6 @@ const TABS = [
   { key: 'contact', label: 'Contact info', icon: Phone },
   { key: 'payments', label: 'Payments', icon: Wallet },
   { key: 'commission', label: 'Commission', icon: HandCoins },
-  { key: 'projects', label: 'Project history', icon: FolderKanban },
-  { key: 'greenlight', label: 'Greenlight', icon: AppWindow },
 ];
 
 export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
@@ -84,10 +80,12 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
     </>
   );
 
-  function renderPaymentTab(Tab) {
+  function renderPaymentTab(Tab, permissions = {}) {
     if (payments.error) return <Alert>{payments.error.message}</Alert>;
     if (!payments.data) return <Loader />;
-    return <Tab trainerId={trainerId} data={payments.data} reload={payments.reload} canEdit={isAdmin} />;
+    const canEdit = permissions.canEdit ?? isAdmin;
+    const canDelete = permissions.canDelete ?? isAdmin;
+    return <Tab trainerId={trainerId} data={payments.data} reload={payments.reload} canEdit={canEdit} canDelete={canDelete} />;
   }
 
   return (
@@ -97,10 +95,8 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
 
       {activeTab === 'basic' && <BasicInfoTab trainer={trainer.data} />}
       {activeTab === 'contact' && <ContactInfoTab trainer={trainer.data} />}
-      {activeTab === 'payments' && renderPaymentTab(PaymentsTab)}
+      {activeTab === 'payments' && renderPaymentTab(PaymentsTab, { canEdit: true, canDelete: isAdmin })}
       {activeTab === 'commission' && renderPaymentTab(CommissionTab)}
-      {activeTab === 'projects' && <ProjectsTab trainerId={trainerId} isAdmin={isAdmin} />}
-      {activeTab === 'greenlight' && <GreenlightLauncher loginEmail={trainer.data.greenlite?.email} />}
     </div>
   );
 }
