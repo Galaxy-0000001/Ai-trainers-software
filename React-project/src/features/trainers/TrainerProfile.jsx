@@ -19,6 +19,7 @@ import BasicInfoTab from './tabs/BasicInfoTab';
 import ContactInfoTab from './tabs/ContactInfoTab';
 import TrainerForm from './TrainerForm';
 import TrainerHeader from './TrainerHeader';
+import AccountUpdateForm from './AccountUpdateForm';
 import { trainerToFormValues } from './trainerFormValues';
 
 const TABS = [
@@ -31,6 +32,7 @@ const TABS = [
 export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
   const [activeTab, setActiveTab] = useState('basic');
   const [editing, setEditing] = useState(false);
+  const [editingAccount, setEditingAccount] = useState(false);
 
   const trainer = useFetch(() => trainersApi.get(trainerId), [trainerId]);
   const payments = useFetch(() => paymentsApi.list(trainerId), [trainerId]);
@@ -41,6 +43,16 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
   async function saveTrainer(values) {
     await trainersApi.update(trainerId, values);
     setEditing(false);
+    trainer.reload();
+  }
+
+  async function saveAccount(values) {
+    await trainersApi.update(trainerId, {
+      linkedinId: values.linkedinId,
+      greenlite: { password: values.greenlite.password },
+      hirepower: { password: values.hirepower.password },
+    });
+    setEditingAccount(false);
     trainer.reload();
   }
 
@@ -71,6 +83,19 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
     );
   }
 
+  if (editingAccount) {
+    return (
+      <div className="grid grid-cols-1 gap-6">
+        <PageHeader title="Update your account" description="Update your LinkedIn and platform account passwords." />
+        <AccountUpdateForm
+          trainer={trainer.data}
+          onSubmit={saveAccount}
+          onCancel={() => setEditingAccount(false)}
+        />
+      </div>
+    );
+  }
+
   const adminActions = isAdmin && (
     <>
       <Button icon={Pencil} onClick={() => setEditing(true)}>
@@ -78,6 +103,12 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
       </Button>
       <Button variant="danger" icon={Trash2} onClick={deleteTrainer} aria-label="Delete trainer" />
     </>
+  );
+
+  const trainerActions = !isAdmin && (
+    <Button icon={Pencil} onClick={() => setEditingAccount(true)}>
+      Update account
+    </Button>
   );
 
   function renderPaymentTab(Tab, permissions = {}) {
@@ -100,11 +131,21 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
 
   return (
     <div className="grid grid-cols-1 gap-5">
-      <TrainerHeader trainer={trainer.data} actions={adminActions} />
+      <TrainerHeader trainer={trainer.data} actions={isAdmin ? adminActions : trainerActions} />
       <Tabs tabs={TABS} active={activeTab} onChange={setActiveTab} />
 
       {activeTab === 'basic' && <BasicInfoTab trainer={trainer.data} />}
-      {activeTab === 'contact' && <ContactInfoTab trainer={trainer.data} />}
+      {activeTab === 'contact' && (
+        <ContactInfoTab
+          trainer={trainer.data}
+          onEditGreenlite={isAdmin
+            ? () => setEditing(true)
+            : () => setEditingAccount(true)}
+          onEditHirepower={isAdmin
+            ? () => setEditing(true)
+            : () => setEditingAccount(true)}
+        />
+      )}
       {activeTab === 'payments' && renderPaymentTab(PaymentsTab, { canEdit: true, canDelete: isAdmin, canEditFinancials: isAdmin })}
       {activeTab === 'commission' && renderPaymentTab(CommissionTab)}
     </div>

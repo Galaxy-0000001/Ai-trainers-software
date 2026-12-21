@@ -1,6 +1,6 @@
 /** Add or edit one Greenlite payment: Greenlite amount -> bank -> commission. */
-import { useState } from 'react';
-import { Calculator } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Calculator, ImagePlus, Trash2, Upload } from 'lucide-react';
 import AffixInput from '../../components/ui/AffixInput';
 import Alert from '../../components/ui/Alert';
 import UsdInrFields from '../../components/ui/UsdInrFields';
@@ -10,6 +10,7 @@ import FormField from '../../components/ui/FormField';
 import { useForm } from '../../hooks/useForm';
 import { cn } from '../../utils/cn';
 import { formatMoney, ordinal } from '../../utils/format';
+import { paymentsApi } from '../../api/paymentsApi';
 
 const YES_NO = [
   { value: 'no', label: 'No' },
@@ -30,6 +31,7 @@ function toFormValues(payment) {
     approvedAmount: payment?.approvedAmount ?? '',
     approvedTasks: payment?.approvedTasks ?? '',
     attachmentData: '',
+    removeAttachment: false,
     receivedAmount: payment?.receivedAmount ?? '',
     receivedDate: payment?.receivedDate ?? '',
     commissionPaid: payment?.commissionPaid ? 'yes' : 'no',
@@ -67,9 +69,28 @@ function formatWeekDate(value) {
 export default function PaymentForm({ payment, number, onSubmit, onCancel, canEditFinancials = true }) {
   const [attachmentLoading, setAttachmentLoading] = useState(false);
   const [attachmentError, setAttachmentError] = useState('');
+  const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef(null);
   const form = useForm(toFormValues(payment), (values) =>
     onSubmit({ ...values, commissionPaid: values.commissionPaid === 'yes' }),
   );
+
+  useEffect(() => {
+    if (!payment?.id || payment.hasAttachment === false) return undefined;
+    let active = true;
+    paymentsApi
+      .getAttachment(Number(payment.trainerId), payment.id)
+      .then(({ dataUrl }) => {
+        if (active) {
+          form.setValue('attachmentData', dataUrl);
+          form.setValue('removeAttachment', false);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [payment?.id]); // Load the existing image once for edit preview
 
   const field = (name, disabled = false) => ({
     name,
@@ -100,8 +121,7 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
     calculatedCommission !== null && Number(form.values.commissionAmount) === calculatedCommission && form.values.commissionAmount !== '';
   const financialFieldsLocked = Boolean(payment) && !canEditFinancials;
 
-  function handleAttachmentChange(event) {
-    const file = event.target.files?.[0];
+  function processAttachment(file) {
     if (!file) return;
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -121,6 +141,7 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
     const reader = new FileReader();
     reader.onload = () => {
       form.setValue('attachmentData', String(reader.result));
+      form.setValue('removeAttachment', false);
       setAttachmentLoading(false);
     };
     reader.onerror = () => {
@@ -128,6 +149,25 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
       setAttachmentLoading(false);
     };
     reader.readAsDataURL(file);
+  }
+
+  function handleAttachmentChange(event) {
+    processAttachment(event.target.files?.[0]);
+  }
+
+  function handleAttachmentDrop(event) {
+    event.preventDefault();
+    setDragging(false);
+    processAttachment(event.dataTransfer?.files?.[0]);
+  }
+
+  function handleAttachmentPaste(event) {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    const imageItem = Array.from(items).find((item) => item.type?.startsWith('image/'));
+    if (!imageItem) return;
+    event.preventDefault();
+    processAttachment(imageItem.getAsFile());
   }
 
   function handleSubmit(event) {
@@ -139,7 +179,7 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
   }
 
   return (
-    <form className="grid grid-cols-1 gap-4" onSubmit={handleSubmit} noValidate>
+    <form className="grid grid-cols-1 gap-4" onSubmit={handleSubmit} onPaste={handleAttachmentPaste} noValidate>
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-indigo-50/70 px-3 py-1.5 text-sm">
         <span className="font-semibold text-indigo-900">
           {form.values.weekStartDate && form.values.weekEndDate
@@ -161,18 +201,86 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
           labels={{ usd: 'Approved amount (USD)', inr: 'Approved amount (INR)' }}
         />
         <FormField label="Total approved tasks" type="number" inputMode="numeric" min="0" step="1" {...field('approvedTasks')} />
-        <FormField
-          label="Attach one image"
-          type="file"
-          accept="image/jpeg,image/png,image/gif,image/webp"
-          name="paymentImage"
-          onChange={handleAttachmentChange}
-          error={attachmentError}
-          hint={payment?.hasAttachment ? 'An existing image remains unless replaced.' : 'JPEG, PNG, GIF or WebP · up to 5 MB'}
-        />
-        {form.values.attachmentData && (
-          <img src={form.values.attachmentData} alt="Payment attachment preview" className="max-h-48 max-w-full rounded-lg object-contain" />
-        )}
+        <div className="sm:col-span-2">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">Attach one image</span>
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') fileInputRef.current?.click();
+            }}
+            onDragEnter={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragOver={(event) => event.preventDefault()}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+            }}
+            onDrop={handleAttachmentDrop}
+            className={cn(
+              'flex min-h-36 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-5 text-center transition',
+              dragging
+                ? 'border-indigo-500 bg-indigo-50'
+                : 'border-slate-300 bg-slate-50 hover:border-indigo-400 hover:bg-indigo-50/40',
+            )}
+          >
+            {form.values.attachmentData ? (
+              <img
+                src={form.values.attachmentData}
+                alt="Payment attachment preview"
+                className="max-h-64 max-w-full rounded-lg object-contain"
+              />
+            ) : (
+              <>
+                <span className="grid size-10 place-items-center rounded-full bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200">
+                  {attachmentLoading ? <Upload className="size-5 animate-pulse" /> : <ImagePlus className="size-5" />}
+                </span>
+                <p className="mt-3 text-sm font-semibold text-slate-800">
+                  Drop an image here or click to browse
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  You can also paste an image with Ctrl+V or Command+V
+                </p>
+                <p className="mt-1 text-xs text-slate-400">JPEG, PNG, GIF or WebP · up to 5 MB</p>
+              </>
+            )}
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/gif,image/webp"
+            onChange={handleAttachmentChange}
+            className="hidden"
+          />
+          {form.values.attachmentData && (
+            <div className="mt-2 flex items-center gap-3">
+              <button
+                type="button"
+                className="text-xs font-semibold text-indigo-600 hover:text-indigo-500"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Replace image
+              </button>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700"
+                onClick={() => {
+                  form.setValue('attachmentData', '');
+                  form.setValue('removeAttachment', true);
+                  setAttachmentError('');
+                  if (fileInputRef.current) fileInputRef.current.value = '';
+                }}
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                Remove
+              </button>
+            </div>
+          )}
+          {attachmentError && <p className="mt-1.5 text-xs font-medium text-rose-600">{attachmentError}</p>}
+          {attachmentLoading && <p className="mt-1.5 text-xs text-slate-500">Loading image…</p>}
+        </div>
       </Step>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -2,11 +2,13 @@ import LinkedinLink from '../../../components/LinkedinLink';
 import { Card, CardHeader } from '../../../components/ui/Card';
 import InfoList from '../../../components/ui/InfoList';
 import SecretText from '../../../components/ui/SecretText';
+import Button from '../../../components/ui/Button';
+import { Pencil } from 'lucide-react';
 
-function PlatformAccount({ title, account }) {
+function PlatformAccount({ title, account, action }) {
   return (
     <Card>
-      <CardHeader title={title} />
+      <CardHeader title={title} action={action} />
       {account ? (
         <InfoList
           items={[
@@ -21,7 +23,7 @@ function PlatformAccount({ title, account }) {
   );
 }
 
-export default function ContactInfoTab({ trainer }) {
+export default function ContactInfoTab({ trainer, onEditGreenlite, onEditHirepower }) {
   return (
     <div className="grid grid-cols-1 gap-4">
       <Card>
@@ -36,8 +38,24 @@ export default function ContactInfoTab({ trainer }) {
       </Card>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <PlatformAccount title="Greenlite account" account={trainer.greenlite} />
-        <PlatformAccount title="Hirepower account" account={trainer.hirepower} />
+        <PlatformAccount
+          title="Greenlite account"
+          account={trainer.greenlite}
+          action={onEditGreenlite && (
+            <Button variant="secondary" size="sm" icon={Pencil} onClick={onEditGreenlite}>
+              Edit
+            </Button>
+          )}
+        />
+        <PlatformAccount
+          title="Hirepower account"
+          account={trainer.hirepower}
+          action={onEditHirepower && (
+            <Button variant="secondary" size="sm" icon={Pencil} onClick={onEditHirepower}>
+              Edit
+            </Button>
+          )}
+        />
       </div>
     </div>
   );

@@ -1,31 +1,73 @@
 /** All AI trainers. Filter by status, search, and click a trainer to open their details. */
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, Phone, Plus, Users } from 'lucide-react';
-import RoleBadge from '../../components/RoleBadge';
+import { ChevronDown, ChevronRight, Phone, Plus, Users } from 'lucide-react';
 import TrainerStatusBadge from '../../components/TrainerStatusBadge';
 import Alert from '../../components/ui/Alert';
+import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import EmptyState from '../../components/ui/EmptyState';
 import Loader from '../../components/ui/Loader';
 import PageHeader from '../../components/ui/PageHeader';
 import SearchInput from '../../components/ui/SearchInput';
+import Modal from '../../components/ui/Modal';
 import { trainersApi } from '../../api/trainersApi';
+import { paymentsApi } from '../../api/paymentsApi';
+import CommissionStatus from '../../features/payments/CommissionStatus';
+import PaymentDetails from '../../features/payments/PaymentDetails';
+import { formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal } from '../../utils/format';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useFetch } from '../../hooks/useFetch';
 import { TRAINER_STATUSES } from '../../utils/constants';
 
 const STATUS_FILTERS = [{ value: '', label: 'All statuses' }, ...TRAINER_STATUSES];
 
+function PaymentStatusBadge({ status }) {
+  if (status === 'waiting') return <Badge tone="amber">Waiting payment</Badge>;
+  if (status === 'received') return <Badge tone="emerald">Received</Badge>;
+  return <Badge tone="slate">No payment</Badge>;
+}
+
+function AmountCell({ value, currency }) {
+  if (value === null) return <span className="text-slate-400">—</span>;
+  return <span className="font-semibold text-slate-900">{formatCurrency(value, currency)}</span>;
+}
+
 export default function TrainerListPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [expanded, setExpanded] = useState(null);
+  const [paymentHistory, setPaymentHistory] = useState({});
+  const [paymentLoading, setPaymentLoading] = useState({});
+  const [paymentError, setPaymentError] = useState({});
+  const [viewingPayment, setViewingPayment] = useState(null);
   const query = useDebounced(search.trim());
   const { data: trainers, loading, error } = useFetch(() => trainersApi.list({ search: query, status }), [query, status]);
 
   const openTrainer = (trainer) => navigate(`/admin/trainers/${trainer.id}`);
+
+  async function togglePaymentHistory(trainer) {
+    if (expanded === trainer.id) {
+      setExpanded(null);
+      return;
+    }
+
+    setExpanded(trainer.id);
+    if (paymentHistory[trainer.id]) return;
+
+    setPaymentLoading((current) => ({ ...current, [trainer.id]: true }));
+    setPaymentError((current) => ({ ...current, [trainer.id]: '' }));
+    try {
+      const data = await paymentsApi.list(trainer.id);
+      setPaymentHistory((current) => ({ ...current, [trainer.id]: data.payments }));
+    } catch (error) {
+      setPaymentError((current) => ({ ...current, [trainer.id]: error.message }));
+    } finally {
+      setPaymentLoading((current) => ({ ...current, [trainer.id]: false }));
+    }
+  }
 
   return (
     <div className="grid grid-cols-1 gap-6">
@@ -71,10 +113,12 @@ export default function TrainerListPage() {
           {/* Phone: tappable cards */}
           <div className="grid grid-cols-1 gap-3 md:hidden">
             {trainers.map((trainer) => (
-              <button
+              <div
                 key={trainer.id}
-                type="button"
+                role="link"
+                tabIndex={0}
                 onClick={() => openTrainer(trainer)}
+                onKeyDown={(event) => event.key === 'Enter' && openTrainer(trainer)}
                 className="flex w-full items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm active:bg-slate-50"
               >
                 <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 font-bold text-white">
@@ -85,15 +129,20 @@ export default function TrainerListPage() {
                     <p className="truncate font-semibold text-slate-900">{trainer.name}</p>
                     <span className="font-mono text-xs text-slate-500">{trainer.trainerCode}</span>
                   </div>
-                  <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                  <a
+                    href={`tel:${trainer.phone}`}
+                    onClick={(event) => event.stopPropagation()}
+                    className="mt-0.5 flex items-center gap-1 text-xs font-medium text-indigo-600"
+                  >
                     <Phone className="size-3.5" /> {trainer.phone}
-                  </p>
+                  </a>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <TrainerStatusBadge status={trainer.status} />
+                    <PaymentStatusBadge status={trainer.lastPaymentStatus} />
                   </div>
                 </div>
                 <ChevronRight className="size-5 shrink-0 text-slate-400" />
-              </button>
+              </div>
             ))}
           </div>
 
@@ -106,46 +155,153 @@ export default function TrainerListPage() {
                     <th>ID</th>
                     <th>Name</th>
                     <th>Mobile no.</th>
-                    <th>Type</th>
                     <th>Status</th>
+                    <th>Payment</th>
                     <th aria-label="Open" />
                   </tr>
                 </thead>
                 <tbody>
                   {trainers.map((trainer) => (
-                    <tr
-                      key={trainer.id}
-                      tabIndex={0}
-                      onClick={() => openTrainer(trainer)}
-                      onKeyDown={(event) => event.key === 'Enter' && openTrainer(trainer)}
-                      className="cursor-pointer transition hover:bg-indigo-50/50 focus:bg-indigo-50/50 focus:outline-none"
-                    >
-                      <td className="font-mono text-xs font-semibold text-slate-600">{trainer.trainerCode}</td>
-                      <td>
-                        <div className="flex items-center gap-3">
-                          <div className="grid size-8 place-items-center rounded-lg bg-indigo-100 text-sm font-bold text-indigo-700">
-                            {trainer.name.charAt(0).toUpperCase()}
+                    <Fragment key={trainer.id}>
+                      <tr
+                        className="transition hover:bg-indigo-50/50"
+                      >
+                        <td className="font-mono text-xs font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => openTrainer(trainer)}
+                            className="cursor-pointer font-semibold text-indigo-600 hover:text-indigo-500"
+                          >
+                            {trainer.trainerCode}
+                          </button>
+                        </td>
+                        <td>
+                          <div className="flex items-center gap-3">
+                            <div className="grid size-8 place-items-center rounded-lg bg-indigo-100 text-sm font-bold text-indigo-700">
+                              {trainer.name.charAt(0).toUpperCase()}
+                            </div>
+                            <span className="font-semibold text-slate-900">{trainer.name}</span>
                           </div>
-                          <span className="font-semibold text-slate-900">{trainer.name}</span>
-                        </div>
-                      </td>
-                      <td>{trainer.phone}</td>
-                      <td>
-                        <RoleBadge role={trainer.role} />
-                      </td>
-                      <td>
-                        <TrainerStatusBadge status={trainer.status} />
-                      </td>
-                      <td className="text-right">
-                        <ChevronRight className="inline size-4 text-slate-400" />
-                      </td>
-                    </tr>
+                        </td>
+                        <td>
+                          <a
+                            href={`tel:${trainer.phone}`}
+                            onClick={(event) => event.stopPropagation()}
+                            className="font-medium text-indigo-600"
+                          >
+                            {trainer.phone}
+                          </a>
+                        </td>
+                        <td>
+                          <TrainerStatusBadge status={trainer.status} />
+                        </td>
+                        <td>
+                          <PaymentStatusBadge status={trainer.lastPaymentStatus} />
+                        </td>
+                        <td className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={expanded === trainer.id ? ChevronDown : ChevronRight}
+                            onClick={() => togglePaymentHistory(trainer)}
+                            aria-label={expanded === trainer.id ? 'Hide payments' : 'Show payments'}
+                          />
+                        </td>
+                      </tr>
+                      {expanded === trainer.id && (
+                        <tr>
+                          <td colSpan={6} className="whitespace-normal bg-slate-50/70 px-5 py-4">
+                            {paymentLoading[trainer.id] && <Loader />}
+                            {paymentError[trainer.id] && <Alert>{paymentError[trainer.id]}</Alert>}
+                            {!paymentLoading[trainer.id] && !paymentError[trainer.id] && (
+                              paymentHistory[trainer.id]?.length > 0 ? (
+                                <div className="max-w-full overflow-x-auto">
+                                  <table className="data-table min-w-max">
+                                    <thead>
+                                      <tr>
+                                        <th>Payment</th>
+                                        <th>Entered on</th>
+                                        <th className="num">USD amount</th>
+                                        <th className="num">INR amount</th>
+                                        <th className="num">Paid tasks</th>
+                                        <th className="num">Received in bank</th>
+                                        <th>Payment status</th>
+                                        <th>Commission</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {paymentHistory[trainer.id].map((payment) => (
+                                        <tr
+                                          key={payment.id}
+                                          className="cursor-pointer hover:bg-indigo-50/40"
+                                          onClick={() => setViewingPayment(payment)}
+                                        >
+                                          <td>
+                                            <Badge tone={payment.number === 1 ? 'violet' : 'indigo'}>
+                                              {ordinal(payment.number)} payment
+                                            </Badge>
+                                          </td>
+                                          <td className="text-slate-600">{formatDateTime(payment.createdAt)}</td>
+                                          <td className="num">
+                                            <AmountCell value={payment.withdrawalAmountUsd} currency="USD" />
+                                          </td>
+                                          <td className="num">
+                                            <AmountCell value={payment.withdrawalAmount} currency="INR" />
+                                          </td>
+                                          <td className="num">
+                                            {payment.tasksPaid === null ? '—' : formatNumber(payment.tasksPaid)}
+                                          </td>
+                                          <td className="num">
+                                            <p className="font-semibold text-emerald-700">{formatMoney(payment.receivedAmount)}</p>
+                                            {payment.receivedDate && (
+                                              <p className="text-xs text-slate-500">{formatDate(payment.receivedDate)}</p>
+                                            )}
+                                          </td>
+                                          <td>
+                                            {!payment.commissionPaid ? (
+                                              <Badge tone="amber">Waiting payment</Badge>
+                                            ) : (
+                                              <Badge tone="emerald">Received</Badge>
+                                            )}
+                                          </td>
+                                          <td>
+                                            <div className="flex items-center gap-2">
+                                              <CommissionStatus paid={payment.commissionPaid} />
+                                              {payment.commissionPaid && (
+                                                <span className="tabular-nums">{formatMoney(payment.commissionAmount)}</span>
+                                              )}
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              ) : (
+                                <p className="text-sm text-slate-500">No payments recorded.</p>
+                              )
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
             </div>
           </Card>
         </>
+      )}
+
+      {viewingPayment && (
+        <Modal title="Payment details" size="lg" onClose={() => setViewingPayment(null)}>
+          <PaymentDetails
+            payment={viewingPayment}
+            canEdit={false}
+            readOnly
+            onClose={() => setViewingPayment(null)}
+          />
+        </Modal>
       )}
     </div>
   );

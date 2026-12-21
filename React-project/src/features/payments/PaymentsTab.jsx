@@ -83,6 +83,7 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit, canDelet
                   <th className="num">INR amount</th>
                   <th className="num">Paid tasks</th>
                   <th className="num">Received in bank</th>
+                  <th>Payment status</th>
                   <th>Commission</th>
                   {(canEdit || canDelete) && <th aria-label="Actions" />}
                 </tr>
@@ -104,6 +105,13 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit, canDelet
                     <td className="num">
                       <p className="font-semibold text-emerald-700">{formatMoney(payment.receivedAmount)}</p>
                       {payment.receivedDate && <p className="text-xs text-slate-500">{formatDate(payment.receivedDate)}</p>}
+                    </td>
+                    <td>
+                      {!payment.commissionPaid ? (
+                        <Badge tone="amber">Waiting payment</Badge>
+                      ) : (
+                        <Badge tone="emerald">Received</Badge>
+                      )}
                     </td>
                     <td>
                       <div className="flex items-center gap-2">

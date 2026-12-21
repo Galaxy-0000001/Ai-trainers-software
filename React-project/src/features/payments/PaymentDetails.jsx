@@ -44,7 +44,7 @@ function Detail({ icon: Icon, label, tone, children }) {
   );
 }
 
-export default function PaymentDetails({ payment, canEdit, onEdit, onClose }) {
+export default function PaymentDetails({ payment, canEdit, onEdit, onClose, readOnly = false }) {
   const [attachmentData, setAttachmentData] = useState('');
   const [attachmentLoading, setAttachmentLoading] = useState(false);
   const [attachmentError, setAttachmentError] = useState('');
@@ -147,16 +147,18 @@ export default function PaymentDetails({ payment, canEdit, onEdit, onClose }) {
         )}
       </div>
 
-      <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-        <Button variant="secondary" onClick={onClose}>
-          Close
-        </Button>
-        {canEdit && (
-          <Button icon={Pencil} onClick={onEdit}>
-            Edit payment
+      {!readOnly && (
+        <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+          <Button variant="secondary" onClick={onClose}>
+            Close
           </Button>
-        )}
-      </div>
+          {canEdit && (
+            <Button icon={Pencil} onClick={onEdit}>
+              Edit payment
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

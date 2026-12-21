@@ -24,15 +24,23 @@
 
 @layer components {
   .data-table {
-    @apply w-full text-left text-sm;
+    @apply w-full text-left;
+    font-size: 11px !important;
   }
 
   .data-table th {
-    @apply bg-slate-50 px-4 py-3 text-xs font-semibold tracking-wide whitespace-nowrap text-slate-500 uppercase;
+    @apply bg-slate-50 px-4 py-3 font-semibold tracking-wide whitespace-nowrap text-slate-500 uppercase;
+    font-size: 11px !important;
   }
 
   .data-table td {
     @apply border-t border-slate-100 px-4 py-3.5 whitespace-nowrap text-slate-700;
+    font-size: 11px !important;
+  }
+
+  .data-table th *,
+  .data-table td * {
+    font-size: 11px !important;
   }
 
   .data-table .num {
@@ -49,7 +57,7 @@
   .data-table {
     width: max-content;
     min-width: 100%;
-    @apply text-[8px];
+    font-size: 11px !important;
   }
 
   .overflow-x-auto {
@@ -60,11 +68,13 @@
   }
 
   .data-table th {
-    @apply px-2 py-1.5 text-[8px];
+    @apply px-2 py-1.5;
+    font-size: 11px !important;
   }
 
   .data-table td {
-    @apply px-2 py-2 text-[8px];
+    @apply px-2 py-2;
+    font-size: 11px !important;
   }
 
   main {

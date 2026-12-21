@@ -39,7 +39,7 @@ export default function UsdInrFields({ form, names, required = false, labels = {
       <AffixInput
         label={labels.inr ?? 'Amount in INR'}
         prefix="₹"
-        required={required}
+        required={false}
         disabled={disabled}
         placeholder="0.00"
         step="0.01"
@@ -49,9 +49,7 @@ export default function UsdInrFields({ form, names, required = false, labels = {
             <span className="flex items-center gap-1 text-emerald-700">
               <Calculator className="size-3.5" aria-hidden="true" />${form.values[usd]} × ₹{form.values[price]} · you can still edit it
             </span>
-          ) : (
-            'Fill USD amount and dollar price to calculate, or type it'
-          )
+          ) : undefined
         }
         {...field(inr)}
       />
