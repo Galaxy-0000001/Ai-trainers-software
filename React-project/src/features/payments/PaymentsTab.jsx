@@ -1,6 +1,6 @@
 /** Greenlite payment history: every payment (1st, 2nd...), what reached the bank, and commission. */
 import { useState } from 'react';
-import { ArrowDownToLine, CircleCheckBig, HandCoins, Landmark, Pencil, Plus, Trash2, Wallet } from 'lucide-react';
+import { ArrowDownToLine, CircleCheckBig, HandCoins, Landmark, Pencil, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -8,6 +8,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import Modal from '../../components/ui/Modal';
 import StatCard from '../../components/ui/StatCard';
 import { paymentsApi } from '../../api/paymentsApi';
+import { cn } from '../../utils/cn';
 import { formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal } from '../../utils/format';
 import CommissionStatus from './CommissionStatus';
 import PaymentDetails from './PaymentDetails';
@@ -21,7 +22,17 @@ function AmountCell({ value, currency }) {
 export default function PaymentsTab({ trainerId, data, reload, canEdit, canDelete = canEdit, canEditFinancials = canEdit }) {
   const [editing, setEditing] = useState(null); // null | 'new' | payment
   const [viewing, setViewing] = useState(null); // payment shown in the details popup
+  const [refreshing, setRefreshing] = useState(false);
   const { payments, summary } = data;
+
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      await reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   async function savePayment(values) {
     if (editing === 'new') await paymentsApi.create(trainerId, values);
@@ -61,11 +72,23 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit, canDelet
             <h3 className="text-sm font-semibold text-slate-900">Payment history</h3>
             <p className="text-xs text-slate-500">Greenlite payments, newest first · click a row for details</p>
           </div>
-          {canEdit && (
-            <Button icon={Plus} onClick={() => setEditing('new')}>
-              Add payment
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              onClick={refresh}
+              disabled={refreshing}
+              aria-label="Refresh payment history"
+              title="Refresh"
+              className="px-2.5"
+            >
+              <RefreshCw className={cn('size-4', refreshing && 'animate-spin')} aria-hidden="true" />
             </Button>
-          )}
+            {canEdit && (
+              <Button icon={Plus} onClick={() => setEditing('new')}>
+                Add payment
+              </Button>
+            )}
+          </div>
         </div>
 
         {payments.length === 0 ? (

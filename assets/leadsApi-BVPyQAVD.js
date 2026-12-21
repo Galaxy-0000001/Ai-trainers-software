@@ -1,1 +1,0 @@
-import{C as e,S as t}from"./index-B2VOoHfA.js";var n={list:(n={})=>t.get(`/leads${e(n)}`),me:()=>t.get(`/leads/me`),get:e=>t.get(`/leads/${e}`),create:e=>t.post(`/leads`,e),update:(e,n)=>t.put(`/leads/${e}`,n),remove:e=>t.delete(`/leads/${e}`),convert:(e,n)=>t.post(`/leads/${e}/convert`,n)};export{n as t};
