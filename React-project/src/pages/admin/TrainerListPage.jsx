@@ -22,6 +22,12 @@ import { useFetch } from '../../hooks/useFetch';
 import { TRAINER_STATUSES } from '../../utils/constants';
 
 const STATUS_FILTERS = [{ value: '', label: 'All statuses' }, ...TRAINER_STATUSES];
+const PAYMENT_STATUS_FILTERS = [
+  { value: '', label: 'All payments' },
+  { value: 'waiting', label: 'Waiting payment' },
+  { value: 'received', label: 'Received' },
+  { value: 'no_payment', label: 'No payment' },
+];
 
 function whatsappUrl(phone) {
   let digits = String(phone || '').replace(/\D/g, '');
@@ -45,6 +51,7 @@ export default function TrainerListPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [paymentStatus, setPaymentStatus] = useState('');
   const [expanded, setExpanded] = useState(null);
   const [checkIns, setCheckIns] = useState({});
   const [paymentHistory, setPaymentHistory] = useState({});
@@ -52,7 +59,10 @@ export default function TrainerListPage() {
   const [paymentError, setPaymentError] = useState({});
   const [viewingPayment, setViewingPayment] = useState(null);
   const query = useDebounced(search.trim());
-  const { data: trainers, loading, error } = useFetch(() => trainersApi.list({ search: query, status }), [query, status]);
+  const { data: trainers, loading, error } = useFetch(
+    () => trainersApi.list({ search: query, status, paymentStatus }),
+    [query, status, paymentStatus],
+  );
 
   const openTrainer = (trainer) => navigate(`/admin/trainers/${trainer.id}`);
 
@@ -131,6 +141,18 @@ export default function TrainerListPage() {
             </option>
           ))}
         </select>
+        <select
+          value={paymentStatus}
+          onChange={(event) => setPaymentStatus(event.target.value)}
+          aria-label="Filter by payment status"
+          className="rounded-lg border-0 bg-white py-2.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:w-52"
+        >
+          {PAYMENT_STATUS_FILTERS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {error && <Alert>{error.message}</Alert>}
@@ -138,8 +160,8 @@ export default function TrainerListPage() {
 
       {trainers && trainers.length === 0 && (
         <Card>
-          <EmptyState title={query || status ? 'No trainers match' : 'No AI trainers yet'} icon={Users}>
-            {!query && !status && 'Click "Add AI trainer" to add the first one.'}
+          <EmptyState title={query || status || paymentStatus ? 'No trainers match' : 'No AI trainers yet'} icon={Users}>
+            {!query && !status && !paymentStatus && 'Click "Add AI trainer" to add the first one.'}
           </EmptyState>
         </Card>
       )}
