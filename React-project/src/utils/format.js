@@ -22,6 +22,13 @@ export function formatDate(value) {
   return date.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+/** '2026-12-17' -> '17 Dec' */
+export function formatCheckInDate(value) {
+  if (!value) return 'No date';
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+  return date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+}
+
 export function today() {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60000;

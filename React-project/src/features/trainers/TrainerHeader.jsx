@@ -3,6 +3,7 @@ import { Mail, Phone } from 'lucide-react';
 import RoleBadge from '../../components/RoleBadge';
 import TrainerStatusBadge, { STATUS_STYLE } from '../../components/TrainerStatusBadge';
 import { cn } from '../../utils/cn';
+import { formatCheckInDate } from '../../utils/format';
 
 const STATUS_BAR = {
   sky: 'from-sky-500 to-sky-400',
@@ -36,6 +37,24 @@ export default function TrainerHeader({ trainer, actions }) {
             <TrainerStatusBadge status={trainer.status} size="lg" />
             <RoleBadge role={trainer.role} size="lg" />
           </div>
+          {(trainer.checkInNumber || trainer.checkInDate || trainer.checkInStatus) && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded-md bg-slate-100 px-2 py-1 font-semibold text-slate-600">
+                {trainer.checkInNumber ? `${trainer.checkInNumber} - Check-in` : 'Check-in'}
+              </span>
+              <span
+                className={cn(
+                  'rounded-md px-2 py-1 font-semibold',
+                  trainer.checkInStatus === 'done'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-amber-50 text-amber-700',
+                )}
+              >
+                {trainer.checkInStatus === 'done' ? 'Done' : 'Pending'}
+              </span>
+              <span className="text-slate-500">{formatCheckInDate(trainer.checkInDate)}</span>
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-500">
             <span className="inline-flex items-center gap-1.5">
               <Phone className="size-4" aria-hidden="true" /> {trainer.phone}

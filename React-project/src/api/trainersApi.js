@@ -8,5 +8,6 @@ export const trainersApi = {
   get: (trainerId) => http.get(`/trainers/${trainerId}`),
   create: (trainer) => http.post('/trainers', trainer),
   update: (trainerId, trainer) => http.put(`/trainers/${trainerId}`, trainer),
+  updateCheckIn: (trainerId, checkIn) => http.patch(`/trainers/${trainerId}/check-in`, checkIn),
   remove: (trainerId) => http.delete(`/trainers/${trainerId}`),
 };

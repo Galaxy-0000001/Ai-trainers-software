@@ -1,7 +1,7 @@
 /** All AI trainers. Filter by status, search, and click a trainer to open their details. */
 import { Fragment, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Phone, Plus, Users } from 'lucide-react';
+import { ChevronDown, ChevronRight, MessageCircle, Phone, Plus, Users } from 'lucide-react';
 import TrainerStatusBadge from '../../components/TrainerStatusBadge';
 import Alert from '../../components/ui/Alert';
 import Badge from '../../components/ui/Badge';
@@ -16,12 +16,19 @@ import { trainersApi } from '../../api/trainersApi';
 import { paymentsApi } from '../../api/paymentsApi';
 import CommissionStatus from '../../features/payments/CommissionStatus';
 import PaymentDetails from '../../features/payments/PaymentDetails';
-import { formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal } from '../../utils/format';
+import { formatCheckInDate, formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal } from '../../utils/format';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useFetch } from '../../hooks/useFetch';
 import { TRAINER_STATUSES } from '../../utils/constants';
 
 const STATUS_FILTERS = [{ value: '', label: 'All statuses' }, ...TRAINER_STATUSES];
+
+function whatsappUrl(phone) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return null;
+  if (digits.length === 10) digits = `91${digits}`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent('Hello')}`;
+}
 
 function PaymentStatusBadge({ status }) {
   if (status === 'waiting') return <Badge tone="amber">Waiting payment</Badge>;
@@ -39,6 +46,7 @@ export default function TrainerListPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [expanded, setExpanded] = useState(null);
+  const [checkIns, setCheckIns] = useState({});
   const [paymentHistory, setPaymentHistory] = useState({});
   const [paymentLoading, setPaymentLoading] = useState({});
   const [paymentError, setPaymentError] = useState({});
@@ -47,6 +55,34 @@ export default function TrainerListPage() {
   const { data: trainers, loading, error } = useFetch(() => trainersApi.list({ search: query, status }), [query, status]);
 
   const openTrainer = (trainer) => navigate(`/admin/trainers/${trainer.id}`);
+
+  function checkInValues(trainer) {
+    return checkIns[trainer.id] ?? {
+      number: trainer.checkInNumber ?? '',
+      status: trainer.checkInStatus ?? 'pending',
+      date: trainer.checkInDate ?? '',
+    };
+  }
+
+  async function updateCheckIn(trainer, field, value) {
+    const previous = checkInValues(trainer);
+    const next = {
+      ...previous,
+      [field]: value,
+    };
+    setCheckIns((current) => ({ ...current, [trainer.id]: next }));
+
+    try {
+      await trainersApi.updateCheckIn(trainer.id, {
+        checkInNumber: next.number === '' ? null : Number(next.number),
+        checkInStatus: next.status,
+        checkInDate: next.date === '' ? null : next.date,
+      });
+    } catch (updateError) {
+      setCheckIns((current) => ({ ...current, [trainer.id]: previous }));
+      window.alert(updateError.message);
+    }
+  }
 
   async function togglePaymentHistory(trainer) {
     if (expanded === trainer.id) {
@@ -111,7 +147,7 @@ export default function TrainerListPage() {
       {trainers && trainers.length > 0 && (
         <>
           {/* Phone: tappable cards */}
-          <div className="grid grid-cols-1 gap-3 md:hidden">
+          <div className="grid grid-cols-1 gap-3 px-1 md:hidden">
             {trainers.map((trainer) => (
               <div
                 key={trainer.id}
@@ -119,29 +155,96 @@ export default function TrainerListPage() {
                 tabIndex={0}
                 onClick={() => openTrainer(trainer)}
                 onKeyDown={(event) => event.key === 'Enter' && openTrainer(trainer)}
-                className="flex w-full items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm active:bg-slate-50"
+                className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 text-left shadow-sm active:bg-slate-50"
               >
-                <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 font-bold text-white">
-                  {trainer.name.charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate font-semibold text-slate-900">{trainer.name}</p>
-                    <span className="font-mono text-xs text-slate-500">{trainer.trainerCode}</span>
+                <div className="flex items-start gap-3">
+                  <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-base font-bold text-white">
+                    {trainer.name.charAt(0).toUpperCase()}
                   </div>
-                  <a
-                    href={`tel:${trainer.phone}`}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="truncate text-sm font-bold text-slate-900">{trainer.name}</p>
+                      <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-600">
+                        {trainer.trainerCode}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <a
+                        href={`tel:${trainer.phone}`}
+                        onClick={(event) => event.stopPropagation()}
+                        className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600"
+                      >
+                        <Phone className="size-3.5" /> {trainer.phone}
+                      </a>
+                      {whatsappUrl(trainer.phone) && (
+                        <a
+                          href={whatsappUrl(trainer.phone)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(event) => event.stopPropagation()}
+                          aria-label={`Open WhatsApp chat for ${trainer.name}`}
+                          title="WhatsApp"
+                          className="grid size-7 place-items-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200 transition hover:bg-emerald-100"
+                        >
+                          <MessageCircle className="size-4" />
+                        </a>
+                      )}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <TrainerStatusBadge status={trainer.status} />
+                      <PaymentStatusBadge status={trainer.lastPaymentStatus} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3 border-t border-slate-100 pt-3">
+                  <div
+                    className="grid grid-cols-[48px_64px_1fr] items-center gap-1.5"
                     onClick={(event) => event.stopPropagation()}
-                    className="mt-0.5 flex items-center gap-1 text-xs font-medium text-indigo-600"
                   >
-                    <Phone className="size-3.5" /> {trainer.phone}
-                  </a>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <TrainerStatusBadge status={trainer.status} />
-                    <PaymentStatusBadge status={trainer.lastPaymentStatus} />
+                    <select
+                      value={checkInValues(trainer).number}
+                      onChange={(event) => updateCheckIn(trainer, 'number', event.target.value)}
+                      aria-label={`Check-in number for ${trainer.name}`}
+                      className="w-12 min-w-0 rounded-lg border-0 bg-slate-50 py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
+                    >
+                      <option value="">Select</option>
+                      {Array.from({ length: 100 }, (_, index) => index + 1).map((number) => (
+                        <option key={number} value={number}>{number}</option>
+                      ))}
+                    </select>
+                    <input
+                      value="Check-in"
+                      readOnly
+                      aria-label={`Check-in label for ${trainer.name}`}
+                      className="w-16 min-w-0 rounded-lg border-0 bg-slate-100 px-1 text-center text-sm font-medium text-slate-600 ring-1 ring-slate-200"
+                    />
+                    <select
+                      value={checkInValues(trainer).status}
+                      onChange={(event) => updateCheckIn(trainer, 'status', event.target.value)}
+                      aria-label={`Check-in status for ${trainer.name}`}
+                      className="w-20 min-w-0 rounded-lg border-0 bg-white py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
+                    >
+                      <option value="done">Done</option>
+                      <option value="pending">Pending</option>
+                    </select>
+                  </div>
+                  <div
+                    className="mt-1.5 grid grid-cols-[112px_1fr] items-center gap-1.5"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <input
+                      type="date"
+                      value={checkInValues(trainer).date}
+                      onChange={(event) => updateCheckIn(trainer, 'date', event.target.value)}
+                      aria-label={`Check-in date for ${trainer.name}`}
+                      className="w-28 min-w-0 rounded-lg border-0 bg-white py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
+                    />
+                    <span className="flex w-16 items-center justify-center rounded-lg bg-slate-100 px-1 text-sm font-medium text-slate-600 ring-1 ring-slate-200">
+                      {formatCheckInDate(checkInValues(trainer).date)}
+                    </span>
                   </div>
                 </div>
-                <ChevronRight className="size-5 shrink-0 text-slate-400" />
               </div>
             ))}
           </div>
@@ -152,12 +255,13 @@ export default function TrainerListPage() {
               <table className="data-table">
                 <thead>
                   <tr>
+                    <th aria-label="Expand payment history" />
                     <th>ID</th>
                     <th>Name</th>
                     <th>Mobile no.</th>
                     <th>Status</th>
                     <th>Payment</th>
-                    <th aria-label="Open" />
+                    <th>Check-in</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -166,11 +270,20 @@ export default function TrainerListPage() {
                       <tr
                         className="transition hover:bg-indigo-50/50"
                       >
+                        <td>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={expanded === trainer.id ? ChevronDown : ChevronRight}
+                            onClick={() => togglePaymentHistory(trainer)}
+                            aria-label={expanded === trainer.id ? 'Hide payments' : 'Show payments'}
+                          />
+                        </td>
                         <td className="font-mono text-xs font-semibold">
                           <button
                             type="button"
                             onClick={() => openTrainer(trainer)}
-                            className="cursor-pointer font-semibold text-indigo-600 hover:text-indigo-500"
+                            className="cursor-pointer font-semibold text-indigo-600 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-500 hover:decoration-indigo-500"
                           >
                             {trainer.trainerCode}
                           </button>
@@ -184,13 +297,28 @@ export default function TrainerListPage() {
                           </div>
                         </td>
                         <td>
-                          <a
-                            href={`tel:${trainer.phone}`}
-                            onClick={(event) => event.stopPropagation()}
-                            className="font-medium text-indigo-600"
-                          >
-                            {trainer.phone}
-                          </a>
+                          <div className="flex items-center gap-2">
+                            <a
+                              href={`tel:${trainer.phone}`}
+                              onClick={(event) => event.stopPropagation()}
+                              className="font-medium text-indigo-600"
+                            >
+                              {trainer.phone}
+                            </a>
+                            {whatsappUrl(trainer.phone) && (
+                              <a
+                                href={whatsappUrl(trainer.phone)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(event) => event.stopPropagation()}
+                                aria-label={`Open WhatsApp chat for ${trainer.name}`}
+                                title="WhatsApp"
+                                className="grid size-7 place-items-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200 transition hover:bg-emerald-100"
+                              >
+                                <MessageCircle className="size-4" />
+                              </a>
+                            )}
+                          </div>
                         </td>
                         <td>
                           <TrainerStatusBadge status={trainer.status} />
@@ -198,19 +326,50 @@ export default function TrainerListPage() {
                         <td>
                           <PaymentStatusBadge status={trainer.lastPaymentStatus} />
                         </td>
-                        <td className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            icon={expanded === trainer.id ? ChevronDown : ChevronRight}
-                            onClick={() => togglePaymentHistory(trainer)}
-                            aria-label={expanded === trainer.id ? 'Hide payments' : 'Show payments'}
-                          />
+                        <td onClick={(event) => event.stopPropagation()}>
+                          <div className="flex items-center gap-2">
+                            <select
+                              value={checkInValues(trainer).number}
+                              onChange={(event) => updateCheckIn(trainer, 'number', event.target.value)}
+                              aria-label={`Check-in number for ${trainer.name}`}
+                              className="w-12 rounded-lg border-0 bg-slate-50 py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
+                            >
+                              <option value="">Select</option>
+                              {Array.from({ length: 100 }, (_, index) => index + 1).map((number) => (
+                                <option key={number} value={number}>{number}</option>
+                              ))}
+                            </select>
+                            <input
+                              value="Check-in"
+                              readOnly
+                              aria-label={`Check-in label for ${trainer.name}`}
+                              className="w-16 rounded-lg border-0 bg-slate-100 py-2 px-1 text-center text-sm font-medium text-slate-600 ring-1 ring-slate-200"
+                            />
+                            <select
+                              value={checkInValues(trainer).status}
+                              onChange={(event) => updateCheckIn(trainer, 'status', event.target.value)}
+                              aria-label={`Check-in status for ${trainer.name}`}
+                              className="w-20 rounded-lg border-0 bg-white py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
+                            >
+                              <option value="done">Done</option>
+                              <option value="pending">Pending</option>
+                            </select>
+                            <input
+                              type="date"
+                              value={checkInValues(trainer).date}
+                              onChange={(event) => updateCheckIn(trainer, 'date', event.target.value)}
+                              aria-label={`Check-in date for ${trainer.name}`}
+                              className="w-28 rounded-lg border-0 bg-white py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
+                            />
+                            <span className="w-20 rounded-lg bg-slate-100 py-2 text-center text-sm font-medium text-slate-600 ring-1 ring-slate-200">
+                              {formatCheckInDate(checkInValues(trainer).date)}
+                            </span>
+                          </div>
                         </td>
                       </tr>
                       {expanded === trainer.id && (
                         <tr>
-                          <td colSpan={6} className="whitespace-normal bg-slate-50/70 px-5 py-4">
+                          <td colSpan={7} className="whitespace-normal bg-slate-50/70 px-5 py-4">
                             {paymentLoading[trainer.id] && <Loader />}
                             {paymentError[trainer.id] && <Alert>{paymentError[trainer.id]}</Alert>}
                             {!paymentLoading[trainer.id] && !paymentError[trainer.id] && (
