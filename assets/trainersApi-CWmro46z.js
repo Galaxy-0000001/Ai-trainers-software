@@ -1,0 +1,1 @@
+import{C as e,S as t}from"./index-BHnST1tt.js";var n={list:(n={})=>t.get(`/trainers${e(n)}`),nextCode:()=>t.get(`/trainers/next-code`),get:e=>t.get(`/trainers/${e}`),create:e=>t.post(`/trainers`,e),update:(e,n)=>t.put(`/trainers/${e}`,n),remove:e=>t.delete(`/trainers/${e}`)};export{n as t};
