@@ -1,0 +1,1 @@
+import{C as e,S as t}from"./index-Cn1R9pXq.js";var n={list:(n={})=>t.get(`/trainers${e(n)}`),nextCode:()=>t.get(`/trainers/next-code`),get:e=>t.get(`/trainers/${e}`),create:e=>t.post(`/trainers`,e),update:(e,n)=>t.put(`/trainers/${e}`,n),updateCheckIn:(e,n)=>t.patch(`/trainers/${e}/check-in`,n),remove:e=>t.delete(`/trainers/${e}`)};export{n as t};
