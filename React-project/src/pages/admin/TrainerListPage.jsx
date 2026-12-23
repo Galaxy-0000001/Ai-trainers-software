@@ -632,7 +632,7 @@ export default function TrainerListPage() {
                                         <tr
                                           key={payment.id}
                                           className="cursor-pointer hover:bg-indigo-50/40"
-                                          onClick={() => setViewingPayment(payment)}
+                                          onClick={() => setViewingPayment({ payment, trainer })}
                                         >
                                           <td>
                                             <Badge tone={payment.number === 1 ? 'violet' : 'indigo'}>
@@ -694,7 +694,8 @@ export default function TrainerListPage() {
       {viewingPayment && (
         <Modal title="Payment details" size="lg" onClose={() => setViewingPayment(null)}>
           <PaymentDetails
-            payment={viewingPayment}
+            payment={viewingPayment.payment}
+            trainer={viewingPayment.trainer}
             canEdit={false}
             readOnly
             onClose={() => setViewingPayment(null)}

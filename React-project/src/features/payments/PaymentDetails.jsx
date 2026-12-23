@@ -1,5 +1,5 @@
 /** Popup with everything about one payment: amounts in $ and ₹, bank, commission, notes. */
-import { CalendarClock, CalendarDays, CircleCheckBig, HandCoins, Image as ImageIcon, Landmark, NotebookPen, Pencil } from 'lucide-react';
+import { CalendarClock, CalendarDays, CircleCheckBig, HandCoins, Image as ImageIcon, Landmark, Mail, MessageCircle, NotebookPen, Pencil } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
@@ -44,10 +44,14 @@ function Detail({ icon: Icon, label, tone, children }) {
   );
 }
 
-export default function PaymentDetails({ payment, canEdit, onEdit, onClose, readOnly = false }) {
+export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onClose, readOnly = false }) {
   const [attachmentData, setAttachmentData] = useState('');
   const [attachmentLoading, setAttachmentLoading] = useState(false);
   const [attachmentError, setAttachmentError] = useState('');
+  const notificationKey = `payment_notification_${payment.id}`;
+  const [notificationSent, setNotificationSent] = useState(
+    () => localStorage.getItem(notificationKey) === 'sent',
+  );
 
   useEffect(() => {
     let active = true;
@@ -77,6 +81,25 @@ export default function PaymentDetails({ payment, canEdit, onEdit, onClose, read
       active = false;
     };
   }, [payment.hasAttachment, payment.id, payment.trainerId]);
+
+  const receivedInBank = payment.receivedAmount !== null && payment.receivedAmount !== undefined;
+  const paymentMessage = trainer
+    ? `Hi ${trainer.name}, your ${ordinal(payment.number)} payment of ${formatMoney(payment.receivedAmount)} has been received in our bank${payment.receivedDate ? ` on ${formatDate(payment.receivedDate)}` : ''}. Thank you.`
+    : `Your ${ordinal(payment.number)} payment of ${formatMoney(payment.receivedAmount)} has been received in our bank${payment.receivedDate ? ` on ${formatDate(payment.receivedDate)}` : ''}. Thank you.`;
+
+  function markNotificationSent() {
+    localStorage.setItem(notificationKey, 'sent');
+    setNotificationSent(true);
+  }
+
+  const phoneDigits = String(trainer?.phone || '').replace(/\D/g, '');
+  const whatsappPhone = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
+  const whatsappUrl = whatsappPhone
+    ? `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(paymentMessage)}`
+    : null;
+  const emailUrl = trainer?.email
+    ? `mailto:${encodeURIComponent(trainer.email)}?subject=${encodeURIComponent(`${ordinal(payment.number)} payment received`)}&body=${encodeURIComponent(paymentMessage)}`
+    : null;
 
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -146,6 +169,54 @@ export default function PaymentDetails({ payment, canEdit, onEdit, onClose, read
           </Detail>
         )}
       </div>
+
+      {receivedInBank && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-emerald-900">Payment received in bank</p>
+              <p className="mt-1 text-xs text-emerald-700">
+                {notificationSent ? 'Trainer notification marked as sent.' : 'Notify the trainer about this payment.'}
+              </p>
+            </div>
+            <Badge tone={notificationSent ? 'emerald' : 'amber'}>
+              {notificationSent ? 'Notification sent' : 'Notification pending'}
+            </Badge>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {whatsappUrl && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={MessageCircle}
+                to={undefined}
+                onClick={() => window.open(whatsappUrl, '_blank', 'noopener,noreferrer')}
+              >
+                WhatsApp
+              </Button>
+            )}
+            {emailUrl && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={Mail}
+                to={undefined}
+                onClick={() => window.location.assign(emailUrl)}
+              >
+                Email
+              </Button>
+            )}
+            <Button
+              size="sm"
+              onClick={markNotificationSent}
+              disabled={notificationSent}
+            >
+              {notificationSent ? 'Notified' : 'Mark as notified'}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {!readOnly && (
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
