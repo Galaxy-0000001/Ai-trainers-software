@@ -42,6 +42,32 @@ function PaymentStatusBadge({ status }) {
   return <Badge tone="slate">No payment</Badge>;
 }
 
+function BankPaymentBadge({ trainer }) {
+  if (trainer.latestBankReceived !== null && trainer.latestBankReceived !== undefined) {
+    return (
+      <div>
+        <Badge tone="emerald">Received in bank</Badge>
+        <p className="mt-1 text-xs font-semibold text-emerald-700">{formatMoney(trainer.latestBankReceived)}</p>
+      </div>
+    );
+  }
+  return <Badge tone="amber">Waiting payment</Badge>;
+}
+
+function CommissionBadge({ trainer }) {
+  if (trainer.latestCommissionPaid) {
+    return (
+      <div>
+        <Badge tone="emerald">Commission paid</Badge>
+        {trainer.latestCommissionAmount !== null && (
+          <p className="mt-1 text-xs font-semibold text-violet-700">{formatMoney(trainer.latestCommissionAmount)}</p>
+        )}
+      </div>
+    );
+  }
+  return <Badge tone="amber">Commission pending</Badge>;
+}
+
 function AmountCell({ value, currency }) {
   if (value === null) return <span className="text-slate-400">—</span>;
   return <span className="font-semibold text-slate-900">{formatCurrency(value, currency)}</span>;
@@ -83,7 +109,30 @@ export default function TrainerListPage() {
   const [pageSize, setPageSize] = useState(15);
   const query = useDebounced(search.trim());
   const { data: trainers, loading, error } = useFetch(
-    () => trainersApi.list({ search: query, status, paymentStatus }),
+    async () => {
+      const data = await trainersApi.list({ search: query, status, paymentStatus });
+      return Promise.all(data.map(async (trainer) => {
+        try {
+          const history = await paymentsApi.list(trainer.id);
+          const latest = history.payments?.[0];
+          return {
+            ...trainer,
+            latestBankReceived: latest?.receivedAmount ?? null,
+            latestBankReceivedDate: latest?.receivedDate ?? null,
+            latestCommissionPaid: Boolean(latest?.commissionPaid),
+            latestCommissionAmount: latest?.commissionAmount ?? null,
+          };
+        } catch {
+          return {
+            ...trainer,
+            latestBankReceived: null,
+            latestBankReceivedDate: null,
+            latestCommissionPaid: false,
+            latestCommissionAmount: null,
+          };
+        }
+      }));
+    },
     [query, status, paymentStatus],
   );
 
@@ -133,6 +182,7 @@ export default function TrainerListPage() {
         if (sort.key === 'checkInNumber') return checkInValues(trainer).number ?? '';
         if (sort.key === 'checkInStatus') return checkInValues(trainer).status ?? '';
         if (sort.key === 'checkInDate') return checkInValues(trainer).date ?? '';
+        if (sort.key === 'latestCommissionPaid') return trainer.latestCommissionPaid ? 1 : 0;
         return trainer[sort.key] ?? '';
       };
 
@@ -283,7 +333,8 @@ export default function TrainerListPage() {
           <option value="name">Sort: Name</option>
           <option value="phone">Sort: Mobile</option>
           <option value="status">Sort: Status</option>
-          <option value="lastPaymentStatus">Sort: Payment</option>
+          <option value="latestBankReceived">Sort: Bank payment</option>
+          <option value="latestCommissionPaid">Sort: Commission</option>
           <option value="checkInNumber">Sort: Check-in</option>
         </select>
         {sort.key && (
@@ -431,7 +482,8 @@ export default function TrainerListPage() {
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <TrainerStatusBadge status={trainer.status} />
-                      <PaymentStatusBadge status={trainer.lastPaymentStatus} />
+                      <BankPaymentBadge trainer={trainer} />
+                      <CommissionBadge trainer={trainer} />
                     </div>
                   </div>
                 </div>
@@ -499,7 +551,8 @@ export default function TrainerListPage() {
                     <SortHeader label="Name" sortKey="name" sort={sort} onSort={changeSort} />
                     <SortHeader label="Mobile no." sortKey="phone" sort={sort} onSort={changeSort} />
                     <SortHeader label="Status" sortKey="status" sort={sort} onSort={changeSort} />
-                    <SortHeader label="Payment" sortKey="lastPaymentStatus" sort={sort} onSort={changeSort} />
+                    <SortHeader label="Bank payment" sortKey="latestBankReceived" sort={sort} onSort={changeSort} />
+                    <SortHeader label="Commission" sortKey="latestCommissionPaid" sort={sort} onSort={changeSort} />
                     <SortHeader label="Check-in" sortKey="checkInNumber" sort={sort} onSort={changeSort} />
                   </tr>
                 </thead>
@@ -563,7 +616,10 @@ export default function TrainerListPage() {
                           <TrainerStatusBadge status={trainer.status} />
                         </td>
                         <td>
-                          <PaymentStatusBadge status={trainer.lastPaymentStatus} />
+                          <BankPaymentBadge trainer={trainer} />
+                        </td>
+                        <td>
+                          <CommissionBadge trainer={trainer} />
                         </td>
                         <td onClick={(event) => event.stopPropagation()}>
                           <div className="flex items-center gap-2">
@@ -608,7 +664,7 @@ export default function TrainerListPage() {
                       </tr>
                       {expanded === trainer.id && (
                         <tr>
-                          <td colSpan={7} className="whitespace-normal bg-slate-50/70 px-5 py-4">
+                          <td colSpan={8} className="whitespace-normal bg-slate-50/70 px-5 py-4">
                             {paymentLoading[trainer.id] && <Loader />}
                             {paymentError[trainer.id] && <Alert>{paymentError[trainer.id]}</Alert>}
                             {!paymentLoading[trainer.id] && !paymentError[trainer.id] && (
@@ -656,10 +712,18 @@ export default function TrainerListPage() {
                                             )}
                                           </td>
                                           <td>
-                                            {!payment.commissionPaid ? (
-                                              <Badge tone="amber">Waiting payment</Badge>
+                                            {payment.receivedAmount !== null && payment.receivedAmount !== undefined ? (
+                                              <div>
+                                                <Badge tone="emerald">Received in bank</Badge>
+                                                <p className="mt-1 text-xs font-semibold text-emerald-700">
+                                                  {formatMoney(payment.receivedAmount)}
+                                                </p>
+                                                {payment.receivedDate && (
+                                                  <p className="text-[10px] text-slate-500">{formatDate(payment.receivedDate)}</p>
+                                                )}
+                                              </div>
                                             ) : (
-                                              <Badge tone="emerald">Received</Badge>
+                                              <Badge tone="amber">Waiting payment</Badge>
                                             )}
                                           </td>
                                           <td>

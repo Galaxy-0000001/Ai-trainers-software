@@ -5,7 +5,7 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import { paymentsApi } from '../../api/paymentsApi';
 import { cn } from '../../utils/cn';
-import { formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal } from '../../utils/format';
+import { formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal, today } from '../../utils/format';
 import CommissionStatus from './CommissionStatus';
 
 function AmountCard({ currency, value, rate }) {
@@ -44,10 +44,33 @@ function Detail({ icon: Icon, label, tone, children }) {
   );
 }
 
-export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onClose, readOnly = false }) {
+function FormFieldForReceivedDate({ paymentId, value, disabled, onChange }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={`receivedDate-${paymentId}`} className="text-sm font-medium text-slate-700">
+        Payment received date
+      </label>
+      <input
+        id={`receivedDate-${paymentId}`}
+        type="date"
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        className="block w-full rounded-lg border-0 bg-white px-3 py-1.5 text-sm ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none"
+      />
+    </div>
+  );
+}
+
+export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onClose, readOnly = false, onReceivedChange }) {
   const [attachmentData, setAttachmentData] = useState('');
   const [attachmentLoading, setAttachmentLoading] = useState(false);
   const [attachmentError, setAttachmentError] = useState('');
+  const [receivedInBankChecked, setReceivedInBankChecked] = useState(
+    payment.receivedAmount !== null && payment.receivedAmount !== undefined,
+  );
+  const [receivedAmount, setReceivedAmount] = useState(payment.receivedAmount ?? '');
+  const [receivedDate, setReceivedDate] = useState(payment.receivedDate ?? today());
   const notificationKey = `payment_notification_${payment.id}`;
   const [notificationSent, setNotificationSent] = useState(
     () => localStorage.getItem(notificationKey) === 'sent',
@@ -82,14 +105,29 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
     };
   }, [payment.hasAttachment, payment.id, payment.trainerId]);
 
-  const receivedInBank = payment.receivedAmount !== null && payment.receivedAmount !== undefined;
+  useEffect(() => {
+    const isReceived = payment.receivedAmount !== null && payment.receivedAmount !== undefined;
+    setReceivedInBankChecked(isReceived);
+    setReceivedAmount(payment.receivedAmount ?? '');
+    setReceivedDate(payment.receivedDate ?? today());
+  }, [payment.id, payment.receivedAmount, payment.receivedDate]);
+
+  const receivedInBank = receivedInBankChecked;
   const paymentMessage = trainer
-    ? `Hi ${trainer.name}, your ${ordinal(payment.number)} payment of ${formatMoney(payment.receivedAmount)} has been received in our bank${payment.receivedDate ? ` on ${formatDate(payment.receivedDate)}` : ''}. Thank you.`
-    : `Your ${ordinal(payment.number)} payment of ${formatMoney(payment.receivedAmount)} has been received in our bank${payment.receivedDate ? ` on ${formatDate(payment.receivedDate)}` : ''}. Thank you.`;
+    ? `Hi ${trainer.name}, your ${ordinal(payment.number)} payment of ${formatMoney(receivedAmount)} has been received in our bank on ${formatDate(receivedDate)}. Payment details: ${formatMoney(receivedAmount)} received. Thank you.`
+    : `Your ${ordinal(payment.number)} payment of ${formatMoney(receivedAmount)} has been received in our bank on ${formatDate(receivedDate)}. Thank you.`;
 
   function markNotificationSent() {
     localStorage.setItem(notificationKey, 'sent');
     setNotificationSent(true);
+  }
+
+  function saveReceivedInBank() {
+    if (receivedInBankChecked && (!receivedAmount || Number(receivedAmount) <= 0)) return;
+    onReceivedChange?.({
+      receivedAmount: receivedInBankChecked ? Number(receivedAmount) : null,
+      receivedDate: receivedInBankChecked ? receivedDate : null,
+    });
   }
 
   const phoneDigits = String(trainer?.phone || '').replace(/\D/g, '');
@@ -97,9 +135,23 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
   const whatsappUrl = whatsappPhone
     ? `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(paymentMessage)}`
     : null;
-  const emailUrl = trainer?.email
-    ? `mailto:${encodeURIComponent(trainer.email)}?subject=${encodeURIComponent(`${ordinal(payment.number)} payment received`)}&body=${encodeURIComponent(paymentMessage)}`
-    : null;
+  const adminEmail = 'galaxyscript55@gmail.com';
+  const recipientEmail = trainer?.email || '';
+  const emailRecipients = recipientEmail
+    ? `${recipientEmail},${adminEmail}`
+    : adminEmail;
+  const emailUrl = `mailto:${encodeURIComponent(emailRecipients)}?subject=${encodeURIComponent(`Payment receipt - ${ordinal(payment.number)} payment`)}&body=${encodeURIComponent(
+    `PAYMENT RECEIPT\n` +
+    `============================\n\n` +
+    `Name: ${trainer?.name || 'Trainer'}\n` +
+    `Payment: ${ordinal(payment.number)} payment\n` +
+    `Payment date: ${formatDate(receivedDate)}\n` +
+    `Received amount: ${formatMoney(receivedAmount)}\n\n` +
+    `Status: Received in bank\n\n` +
+    `${paymentMessage}\n\n` +
+    `============================\n` +
+    `Admin: galaxyscript55@gmail.com`,
+  )}`;
 
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -111,6 +163,57 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
           <CalendarClock className="size-4" aria-hidden="true" />
           Entered on {formatDateTime(payment.createdAt)}
         </span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-emerald-900">
+          <input
+            type="checkbox"
+            checked={receivedInBankChecked}
+            disabled={readOnly && !canEdit}
+            onChange={(event) => setReceivedInBankChecked(event.target.checked)}
+            className="size-4 accent-emerald-600"
+          />
+          Payment received in bank
+        </label>
+
+        {receivedInBankChecked && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`receivedAmount-${payment.id}`} className="text-sm font-medium text-slate-700">
+                Amount received (INR)
+              </label>
+              <input
+                id={`receivedAmount-${payment.id}`}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                value={receivedAmount}
+                disabled={readOnly && !canEdit}
+                onChange={(event) => setReceivedAmount(event.target.value)}
+                className="block w-full rounded-lg border-0 bg-white px-3 py-1.5 text-sm ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none"
+              />
+            </div>
+            <FormFieldForReceivedDate
+              paymentId={payment.id}
+              value={receivedDate}
+              disabled={readOnly && !canEdit}
+              onChange={setReceivedDate}
+            />
+          </div>
+        )}
+        {canEdit && (
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              onClick={saveReceivedInBank}
+              disabled={receivedInBankChecked && (!receivedAmount || Number(receivedAmount) <= 0)}
+            >
+              Save received amount
+            </Button>
+          </div>
+        )}
       </div>
 
       <div>

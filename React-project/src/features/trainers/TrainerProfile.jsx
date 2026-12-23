@@ -120,6 +120,7 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
     return (
       <Tab
         trainerId={trainerId}
+        trainer={trainer.data}
         data={payments.data}
         reload={payments.reload}
         canEdit={canEdit}

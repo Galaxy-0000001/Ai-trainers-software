@@ -19,7 +19,7 @@ function AmountCell({ value, currency }) {
   return <span className="font-semibold text-slate-900">{formatCurrency(value, currency)}</span>;
 }
 
-export default function PaymentsTab({ trainerId, data, reload, canEdit, canDelete = canEdit, canEditFinancials = canEdit }) {
+export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit, canDelete = canEdit, canEditFinancials = canEdit }) {
   const [editing, setEditing] = useState(null); // null | 'new' | payment
   const [viewing, setViewing] = useState(null); // payment shown in the details popup
   const [refreshing, setRefreshing] = useState(false);
@@ -49,6 +49,32 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit, canDelet
     } catch (error) {
       window.alert(error.message);
     }
+  }
+
+  async function saveReceivedInBank(received) {
+    await paymentsApi.update(trainerId, viewing.id, {
+      withdrawalAmountInr: viewing.withdrawalAmount ?? '',
+      withdrawalAmountUsd: viewing.withdrawalAmountUsd ?? '',
+      dollarPrice: viewing.exchangeRate ?? '',
+      tasksPaid: viewing.tasksPaid ?? '',
+      weekStartDate: viewing.weekStartDate ?? '',
+      weekEndDate: viewing.weekEndDate ?? '',
+      approvedDate: viewing.approvedDate ?? '',
+      approvedAmountUsd: viewing.approvedAmountUsd ?? '',
+      approvedExchangeRate: viewing.approvedExchangeRate ?? '',
+      approvedAmount: viewing.approvedAmount ?? '',
+      approvedTasks: viewing.approvedTasks ?? '',
+      removeAttachment: false,
+      receivedAmount: received.receivedAmount,
+      receivedDate: received.receivedDate,
+      commissionPaid: Boolean(viewing.commissionPaid),
+      commissionPercent: viewing.commissionPercent ?? '',
+      commissionAmount: viewing.commissionAmount ?? '',
+      commissionPaidDate: viewing.commissionPaidDate ?? '',
+      notes: viewing.notes ?? '',
+    });
+    setViewing((current) => current ? { ...current, ...received } : current);
+    await reload();
   }
 
   return (
@@ -162,7 +188,9 @@ export default function PaymentsTab({ trainerId, data, reload, canEdit, canDelet
         <Modal title="Payment details" size="lg" onClose={() => setViewing(null)}>
           <PaymentDetails
             payment={viewing}
+            trainer={trainer}
             canEdit={canEdit}
+            onReceivedChange={saveReceivedInBank}
             onClose={() => setViewing(null)}
             onEdit={() => {
               setEditing(viewing);
