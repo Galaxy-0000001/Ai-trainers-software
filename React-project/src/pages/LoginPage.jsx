@@ -1,5 +1,5 @@
 /** One login screen, three modes: AI Trainer (Greenlite email + password), Lead, or Admin. */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { ChartNoAxesCombined, HandCoins, ShieldCheck, Users } from 'lucide-react';
 import Alert from '../components/ui/Alert';
@@ -24,15 +24,72 @@ const HIGHLIGHTS = [
   { icon: ChartNoAxesCombined, text: 'Dashboard with the numbers that matter' },
 ];
 
+const REMEMBERED_LOGIN_KEY = 'ai_trainer_remembered_login';
+
+function readRememberedLogin() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(REMEMBERED_LOGIN_KEY));
+    if (!saved?.email || !saved?.password) return null;
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+function saveRememberedLogin(mode, email, password) {
+  localStorage.setItem(
+    REMEMBERED_LOGIN_KEY,
+    JSON.stringify({ mode, email, password }),
+  );
+}
+
 export default function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
-  const [mode, setMode] = useState('trainer');
+  const [rememberedLogin] = useState(readRememberedLogin);
+  const [mode, setMode] = useState(
+    rememberedLogin && MODES[rememberedLogin.mode] ? rememberedLogin.mode : 'trainer',
+  );
+  const [rememberMe, setRememberMe] = useState(Boolean(rememberedLogin));
+  const autoLoginAttempted = useRef(false);
 
-  const form = useForm({ email: '', password: '' }, async (values) => {
-    const loggedInUser = await login(mode, values);
-    navigate(homePathFor(loggedInUser), { replace: true });
-  });
+  const form = useForm(
+    {
+      email: rememberedLogin?.email ?? '',
+      password: rememberedLogin?.password ?? '',
+    },
+    async (values) => {
+      const loggedInUser = await login(mode, {
+        email: values.email,
+        password: values.password,
+      });
+
+      if (rememberMe) {
+        saveRememberedLogin(mode, values.email, values.password);
+      } else {
+        localStorage.removeItem(REMEMBERED_LOGIN_KEY);
+      }
+
+      navigate(homePathFor(loggedInUser), { replace: true });
+    },
+  );
+
+  useEffect(() => {
+    if (!rememberedLogin || user || autoLoginAttempted.current) return;
+    autoLoginAttempted.current = true;
+
+    login(rememberedLogin.mode, {
+      email: rememberedLogin.email,
+      password: rememberedLogin.password,
+    })
+      .then((loggedInUser) => {
+        navigate(homePathFor(loggedInUser), { replace: true });
+      })
+      .catch(() => {
+        localStorage.removeItem(REMEMBERED_LOGIN_KEY);
+        setRememberMe(false);
+      });
+  }, [rememberedLogin, user, login, navigate]);
 
   if (user) return <Navigate to={homePathFor(user)} replace />;
 
@@ -106,6 +163,16 @@ export default function LoginPage() {
               onChange={form.handleChange}
               error={form.errors.password}
             />
+
+            <label className="flex items-center gap-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(event) => setRememberMe(event.target.checked)}
+                className="size-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+              />
+              Remember me
+            </label>
 
             <Button type="submit" disabled={form.submitting} className="w-full">
               {form.submitting ? 'Logging in…' : 'Log in'}

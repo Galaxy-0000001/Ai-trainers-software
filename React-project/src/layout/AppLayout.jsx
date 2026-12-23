@@ -34,7 +34,7 @@ export default function AppLayout() {
       />
       <MobileTopBar onLogout={handleLogout} onInstall={install} onMenu={() => setMobileMenuOpen(true)} />
 
-      <main className="mx-auto max-w-7xl px-2 pt-3 pb-20 sm:px-6 sm:pt-6 sm:pb-28 lg:px-10 lg:pt-10 lg:pb-12">
+      <main className="w-full min-w-0 p-[10px]">
         <Outlet />
       </main>
 

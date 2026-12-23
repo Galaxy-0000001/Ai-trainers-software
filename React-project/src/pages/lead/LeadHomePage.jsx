@@ -19,10 +19,10 @@ export default function LeadHomePage() {
   const done = current + 1;
 
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-5">
       <PageHeader title={`Hi ${lead.name.split(' ')[0]}`} description="Your onboarding progress as an AI trainer." />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <div className="mb-5 flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-slate-900">Onboarding steps</h2>

@@ -10,7 +10,7 @@ export default function SearchInput({ value, onChange, placeholder = 'Search' })
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="block w-full rounded-lg border-0 bg-white py-2.5 pr-3 pl-9 text-sm shadow-xs ring-1 ring-slate-300 ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-600 focus:outline-none"
+        className="block h-9 w-full rounded-lg border-0 bg-white px-3 py-1.5 pl-9 text-sm shadow-xs ring-1 ring-slate-300 ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-600 focus:outline-none"
       />
     </label>
   );

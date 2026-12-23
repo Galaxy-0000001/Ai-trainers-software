@@ -15,7 +15,7 @@ export default function StatCard({ label, value, hint, icon: Icon, tone = 'indig
   return (
     <div className="flex items-start gap-2 rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm sm:gap-4 sm:rounded-2xl sm:p-5">
       {Icon && (
-        <div className={cn('grid size-8 shrink-0 place-items-center rounded-lg sm:size-11 sm:rounded-xl', TONES[tone])}>
+        <div className={cn('grid size-5 shrink-0 place-items-center rounded-lg sm:size-11 sm:rounded-xl', TONES[tone])}>
           <Icon className="size-4 sm:size-5" aria-hidden="true" />
         </div>
       )}

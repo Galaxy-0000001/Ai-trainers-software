@@ -25,7 +25,7 @@ export default function DashboardPage() {
   const { trainers, leads, payments, projects, monthly } = data;
 
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-5">
       <PageHeader title={`Hello, ${user.name.split(' ')[0]}`} description="Here is how your AI trainers are doing." />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -62,17 +62,17 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <MoneyFlowChart data={monthly.money} className="xl:col-span-2" />
         <TypeChart data={trainers.byType} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <StatusChart data={trainers.byStatus} />
         <GrowthChart data={monthly.growth} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <TopEarnersChart data={data.topEarners} />
         <CommissionDueCard data={data.commissionDue} />
       </div>

@@ -25,7 +25,7 @@ export default function AffixInput({ label, name, prefix, suffix, error, hint, h
           required={required}
           className={cn(
             'block w-full min-w-0 border-0 bg-transparent px-2 tabular-nums placeholder:text-slate-400 focus:outline-none',
-            size === 'lg' ? 'py-3.5 text-lg' : 'py-2.5 text-sm',
+            size === 'lg' ? 'py-3.5 text-lg' : 'py-1.5 text-sm',
             highlight ? 'font-semibold text-emerald-900' : 'text-slate-900',
           )}
           {...inputProps}

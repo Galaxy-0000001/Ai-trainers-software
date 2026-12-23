@@ -14,8 +14,8 @@ const VARIANTS = {
 };
 
 const SIZES = {
-  sm: 'h-8 gap-1.5 px-3 text-xs',
-  md: 'h-10 gap-2 px-4 text-sm',
+  sm: 'h-7 gap-1 px-2 text-xs',
+  md: 'h-9 gap-1.5 px-3 text-sm',
 };
 
 export default function Button({ variant = 'primary', size = 'md', icon: Icon, to, className, children, ...props }) {

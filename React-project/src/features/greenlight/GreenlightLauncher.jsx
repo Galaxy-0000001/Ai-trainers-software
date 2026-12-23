@@ -35,7 +35,7 @@ export default function GreenlightLauncher({ loginEmail }) {
     <Card className="overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-indigo-50">
       <div className="flex flex-col items-center gap-5 px-2 py-8 text-center sm:py-12">
         <div className="grid size-16 place-items-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/30">
-          <AppWindow className="size-8" aria-hidden="true" />
+          <AppWindow className="size-5" aria-hidden="true" />
         </div>
         <div>
           <h2 className="text-lg font-bold text-slate-900">Greenlight portal</h2>
@@ -55,7 +55,7 @@ export default function GreenlightLauncher({ loginEmail }) {
             href={GREENLIGHT_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-1.5 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50"
           >
             <ExternalLink className="size-4" aria-hidden="true" /> Open in new tab
           </a>

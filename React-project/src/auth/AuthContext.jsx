@@ -15,6 +15,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     tokenStorage.clear();
+    localStorage.removeItem('ai_trainer_remembered_login');
     setUser(null);
   }, []);
 

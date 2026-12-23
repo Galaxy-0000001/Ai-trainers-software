@@ -23,7 +23,7 @@ export default function LeadConvertPage() {
   if (error) return <Alert>{error.message}</Alert>;
 
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-5">
       <Link to="/admin/leads" className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-500">
         <ArrowLeft className="size-4" /> All leads
       </Link>

@@ -1,7 +1,7 @@
 /** All AI trainers. Filter by status, search, and click a trainer to open their details. */
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, MessageCircle, Phone, Plus, Users } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, MessageCircle, Phone, Plus, RotateCcw, Users } from 'lucide-react';
 import TrainerStatusBadge from '../../components/TrainerStatusBadge';
 import Alert from '../../components/ui/Alert';
 import Badge from '../../components/ui/Badge';
@@ -47,22 +47,127 @@ function AmountCell({ value, currency }) {
   return <span className="font-semibold text-slate-900">{formatCurrency(value, currency)}</span>;
 }
 
+function SortHeader({ label, sortKey, sort, onSort, className = '' }) {
+  const active = sort.key === sortKey;
+  const Icon = active ? (sort.direction === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
+
+  return (
+    <th className={className}>
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className="inline-flex items-center gap-1.5 font-semibold"
+        aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+      >
+        {label}
+        <Icon className={`size-3.5 ${active ? 'text-indigo-600' : 'text-slate-400'}`} />
+      </button>
+    </th>
+  );
+}
+
 export default function TrainerListPage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('');
+  const [referralName, setReferralName] = useState('');
   const [expanded, setExpanded] = useState(null);
   const [checkIns, setCheckIns] = useState({});
   const [paymentHistory, setPaymentHistory] = useState({});
   const [paymentLoading, setPaymentLoading] = useState({});
   const [paymentError, setPaymentError] = useState({});
   const [viewingPayment, setViewingPayment] = useState(null);
+  const [sort, setSort] = useState({ key: null, direction: 'asc' });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
   const query = useDebounced(search.trim());
   const { data: trainers, loading, error } = useFetch(
     () => trainersApi.list({ search: query, status, paymentStatus }),
     [query, status, paymentStatus],
   );
+
+  const hasActiveControls = Boolean(search || status || paymentStatus || referralName || sort.key || pageSize !== 15);
+
+  function resetFilters() {
+    setSearch('');
+    setStatus('');
+    setPaymentStatus('');
+    setReferralName('');
+    setSort({ key: null, direction: 'asc' });
+    setPage(1);
+    setPageSize(15);
+  }
+
+  function changeSort(sortKey) {
+    setSort((current) => ({
+      key: sortKey,
+      direction: current.key === sortKey && current.direction === 'asc' ? 'desc' : 'asc',
+    }));
+    setPage(1);
+  }
+
+  const referralOptions = useMemo(() => {
+    if (!trainers) return [];
+    return [...new Set(
+      trainers
+        .map((trainer) => trainer.referralName?.trim())
+        .filter(Boolean),
+    )].sort((first, second) =>
+      first.localeCompare(second, undefined, { sensitivity: 'base' }),
+    );
+  }, [trainers]);
+
+  const filteredTrainers = useMemo(() => {
+    if (!trainers || !referralName) return trainers;
+    return trainers.filter(
+      (trainer) => trainer.referralName?.trim() === referralName,
+    );
+  }, [trainers, referralName]);
+
+  const sortedTrainers = useMemo(() => {
+    if (!filteredTrainers || !sort.key) return filteredTrainers;
+
+    return [...filteredTrainers].sort((first, second) => {
+      const getValue = (trainer) => {
+        if (sort.key === 'checkInNumber') return checkInValues(trainer).number ?? '';
+        if (sort.key === 'checkInStatus') return checkInValues(trainer).status ?? '';
+        if (sort.key === 'checkInDate') return checkInValues(trainer).date ?? '';
+        return trainer[sort.key] ?? '';
+      };
+
+      const firstValue = getValue(first);
+      const secondValue = getValue(second);
+      let comparison;
+
+      if (sort.key === 'checkInNumber') {
+        comparison = Number(firstValue || 0) - Number(secondValue || 0);
+      } else if (sort.key === 'checkInDate') {
+        comparison = String(firstValue).localeCompare(String(secondValue));
+      } else if (typeof firstValue === 'number' && typeof secondValue === 'number') {
+        comparison = firstValue - secondValue;
+      } else {
+        comparison = String(firstValue).localeCompare(String(secondValue), undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        });
+      }
+
+      return sort.direction === 'asc' ? comparison : -comparison;
+    });
+  }, [filteredTrainers, sort, checkIns]);
+
+  const totalPages = sortedTrainers ? Math.max(1, Math.ceil(sortedTrainers.length / pageSize)) : 1;
+  const pageStart = (page - 1) * pageSize;
+  const visibleTrainers = sortedTrainers?.slice(pageStart, pageStart + pageSize) ?? [];
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, status, paymentStatus, referralName, pageSize]);
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
   const openTrainer = (trainer) => navigate(`/admin/trainers/${trainer.id}`);
 
@@ -116,10 +221,10 @@ export default function TrainerListPage() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-5">
       <PageHeader
         title="AI Trainers"
-        description={trainers ? `${trainers.length} trainer${trainers.length === 1 ? '' : 's'}` : ' '}
+        description={sortedTrainers ? `${sortedTrainers.length} trainer${sortedTrainers.length === 1 ? '' : 's'}` : ' '}
         actions={
           <Button icon={Plus} to="/admin/trainers/new">
             Add AI trainer
@@ -133,7 +238,7 @@ export default function TrainerListPage() {
           value={status}
           onChange={(event) => setStatus(event.target.value)}
           aria-label="Filter by status"
-          className="rounded-lg border-0 bg-white py-2.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:w-64"
+          className="rounded-lg border-0 bg-white py-1.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:w-64"
         >
           {STATUS_FILTERS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -145,7 +250,7 @@ export default function TrainerListPage() {
           value={paymentStatus}
           onChange={(event) => setPaymentStatus(event.target.value)}
           aria-label="Filter by payment status"
-          className="rounded-lg border-0 bg-white py-2.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:w-52"
+          className="rounded-lg border-0 bg-white py-1.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:w-52"
         >
           {PAYMENT_STATUS_FILTERS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -153,24 +258,136 @@ export default function TrainerListPage() {
             </option>
           ))}
         </select>
+        <select
+          value={referralName}
+          onChange={(event) => setReferralName(event.target.value)}
+          aria-label="Filter by referral name"
+          className="rounded-lg border-0 bg-white py-1.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:w-52"
+        >
+          <option value="">All referrals</option>
+          {referralOptions.map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
+        <select
+          value={sort.key || ''}
+          onChange={(event) => {
+            setSort({ key: event.target.value || null, direction: 'asc' });
+            setPage(1);
+          }}
+          aria-label="Sort trainers"
+          className="rounded-lg border-0 bg-white py-1.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:w-40"
+        >
+          <option value="">Sort: None</option>
+          <option value="trainerCode">Sort: ID</option>
+          <option value="name">Sort: Name</option>
+          <option value="phone">Sort: Mobile</option>
+          <option value="status">Sort: Status</option>
+          <option value="lastPaymentStatus">Sort: Payment</option>
+          <option value="checkInNumber">Sort: Check-in</option>
+        </select>
+        {sort.key && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={sort.direction === 'asc' ? ArrowUp : ArrowDown}
+            onClick={() => setSort((current) => ({
+              ...current,
+              direction: current.direction === 'asc' ? 'desc' : 'asc',
+            }))}
+            aria-label={`Sort ${sort.direction === 'asc' ? 'descending' : 'ascending'}`}
+          />
+        )}
+        {hasActiveControls && (
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={RotateCcw}
+            onClick={resetFilters}
+          >
+            Reset
+          </Button>
+        )}
+        <label className="flex items-center gap-2 text-sm text-slate-600 sm:ml-auto">
+          Show
+          <select
+            value={pageSize}
+            onChange={(event) => setPageSize(Number(event.target.value))}
+            aria-label="Rows per page"
+            className="rounded-lg border-0 bg-white py-1.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none"
+          >
+            {[15, 25, 50, 100].map((size) => (
+              <option key={size} value={size}>{size}</option>
+            ))}
+          </select>
+        </label>
       </div>
+
+      {sortedTrainers && sortedTrainers.length > 0 && (
+        <div className="sticky top-14 z-20 flex items-center justify-between gap-1 bg-white py-1 lg:top-0">
+          <p className="hidden text-xs text-slate-500 sm:block">
+            Showing {pageStart + 1}-{Math.min(pageStart + pageSize, sortedTrainers.length)} of {sortedTrainers.length}
+          </p>
+          <div className="ml-auto flex items-center gap-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="px-1"
+              disabled={page === 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+            >
+              Previous
+            </Button>
+            {Array.from({ length: totalPages }, (_, index) => index + 1)
+              .filter((number) => number === 1 || number === totalPages || Math.abs(number - page) <= 1)
+              .map((number, index, numbers) => (
+                <Fragment key={number}>
+                  {index > 0 && number - numbers[index - 1] > 1 && (
+                    <span className="px-1 text-sm text-slate-400">…</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPage(number)}
+                    aria-current={page === number ? 'page' : undefined}
+                    className={`grid size-5 place-items-center rounded-lg text-sm font-semibold ${
+                      page === number
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {number}
+                  </button>
+                </Fragment>
+              ))}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="px-1"
+              disabled={page === totalPages}
+              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
 
       {error && <Alert>{error.message}</Alert>}
       {loading && !trainers && <Loader />}
 
-      {trainers && trainers.length === 0 && (
+      {sortedTrainers && sortedTrainers.length === 0 && (
         <Card>
-          <EmptyState title={query || status || paymentStatus ? 'No trainers match' : 'No AI trainers yet'} icon={Users}>
-            {!query && !status && !paymentStatus && 'Click "Add AI trainer" to add the first one.'}
+          <EmptyState title={query || status || paymentStatus || referralName ? 'No trainers match' : 'No AI trainers yet'} icon={Users}>
+            {!query && !status && !paymentStatus && !referralName && 'Click "Add AI trainer" to add the first one.'}
           </EmptyState>
         </Card>
       )}
 
-      {trainers && trainers.length > 0 && (
+      {sortedTrainers && sortedTrainers.length > 0 && (
         <>
           {/* Phone: tappable cards */}
           <div className="grid grid-cols-1 gap-3 px-1 md:hidden">
-            {trainers.map((trainer) => (
+                {visibleTrainers.map((trainer) => (
               <div
                 key={trainer.id}
                 role="link"
@@ -278,16 +495,16 @@ export default function TrainerListPage() {
                 <thead>
                   <tr>
                     <th aria-label="Expand payment history" />
-                    <th>ID</th>
-                    <th>Name</th>
-                    <th>Mobile no.</th>
-                    <th>Status</th>
-                    <th>Payment</th>
-                    <th>Check-in</th>
+                    <SortHeader label="ID" sortKey="trainerCode" sort={sort} onSort={changeSort} />
+                    <SortHeader label="Name" sortKey="name" sort={sort} onSort={changeSort} />
+                    <SortHeader label="Mobile no." sortKey="phone" sort={sort} onSort={changeSort} />
+                    <SortHeader label="Status" sortKey="status" sort={sort} onSort={changeSort} />
+                    <SortHeader label="Payment" sortKey="lastPaymentStatus" sort={sort} onSort={changeSort} />
+                    <SortHeader label="Check-in" sortKey="checkInNumber" sort={sort} onSort={changeSort} />
                   </tr>
                 </thead>
                 <tbody>
-                  {trainers.map((trainer) => (
+                  {visibleTrainers.map((trainer) => (
                     <Fragment key={trainer.id}>
                       <tr
                         className="transition hover:bg-indigo-50/50"
@@ -312,7 +529,7 @@ export default function TrainerListPage() {
                         </td>
                         <td>
                           <div className="flex items-center gap-3">
-                            <div className="grid size-8 place-items-center rounded-lg bg-indigo-100 text-sm font-bold text-indigo-700">
+                            <div className="grid size-5 place-items-center rounded-lg bg-indigo-100 text-sm font-bold text-indigo-700">
                               {trainer.name.charAt(0).toUpperCase()}
                             </div>
                             <span className="font-semibold text-slate-900">{trainer.name}</span>

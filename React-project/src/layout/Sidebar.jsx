@@ -102,7 +102,7 @@ export default function Sidebar({ items, user, onLogout, onInstall, mobileOpen =
               title={collapsed ? label : undefined}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition',
+                  'flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-semibold transition',
                   collapsed && 'lg:justify-center lg:px-0',
                   isActive ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/40' : 'text-slate-400 hover:bg-white/5 hover:text-white',
                 )

@@ -29,7 +29,7 @@ export default function BasicInfoTab({ trainer }) {
           { label: 'Check-in date', value: formatCheckInDate(trainer.checkInDate) },
           { label: 'Referral name', value: trainer.referralName },
           { label: 'Description', value: trainer.description },
-          { label: 'Optional 1', value: trainer.optional1 },
+          { label: 'Project name', value: trainer.optional1 },
           { label: 'Optional 2', value: trainer.optional2 },
           { label: 'Added on', value: formatDate(trainer.createdAt) },
         ]}

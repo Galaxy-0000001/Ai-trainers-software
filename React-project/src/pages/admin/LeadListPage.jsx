@@ -80,7 +80,7 @@ export default function LeadListPage() {
   const actions = { onEdit: setEditing, onDelete: deleteLead };
 
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-5">
       <PageHeader
         title="Leads"
         description="People who may become AI trainers. Convert a lead when they join."

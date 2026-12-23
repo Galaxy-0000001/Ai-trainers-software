@@ -13,7 +13,7 @@ export default function TrainerCreatePage() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-5">
       <PageHeader title="Add AI trainer" description="Fill in the trainer's details. Fields with * are required." />
       <TrainerForm initialValues={emptyTrainer} onSubmit={createTrainer} onCancel={() => navigate(-1)} />
     </div>

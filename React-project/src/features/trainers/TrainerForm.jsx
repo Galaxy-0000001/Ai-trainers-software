@@ -121,7 +121,7 @@ export default function TrainerForm({ initialValues, isEdit = false, submitLabel
           <FormField label="Referral name" placeholder="Who referred this trainer" {...field('referralName')} />
           <div className="hidden sm:block" />
           <FormField label="Description" as="textarea" rows={3} className="sm:col-span-2" {...field('description')} />
-          <FormField label="Optional 1" {...field('optional1')} />
+          <FormField label="Project name" placeholder="Enter project name" {...field('optional1')} />
           <FormField label="Optional 2" {...field('optional2')} />
         </Section>
       </Card>

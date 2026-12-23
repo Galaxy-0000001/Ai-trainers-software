@@ -14,7 +14,7 @@ function Result({ icon: Icon, label, value, detail, tone }) {
   return (
     <div className={cn('rounded-2xl p-5 ring-1', tone.box)}>
       <div className="flex items-center gap-2">
-        <span className={cn('grid size-8 place-items-center rounded-lg', tone.icon)}>
+        <span className={cn('grid size-5 place-items-center rounded-lg', tone.icon)}>
           <Icon className="size-4" aria-hidden="true" />
         </span>
         <p className="text-sm font-medium text-slate-600">{label}</p>
@@ -42,7 +42,7 @@ export default function CommissionCalculatorPage() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-5">
       <PageHeader
         title="Commission calculator"
         description="Enter the amount received and the commission % to see the commission."
@@ -53,7 +53,7 @@ export default function CommissionCalculatorPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
         <Card className="bg-gradient-to-br from-indigo-50/80 via-white to-white lg:col-span-3">
           <h2 className="mb-5 flex items-center gap-2 text-sm font-semibold text-slate-900">
             <Calculator className="size-4 text-indigo-600" aria-hidden="true" /> Calculate

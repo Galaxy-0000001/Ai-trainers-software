@@ -6,7 +6,7 @@
 import { cn } from '../../utils/cn';
 
 const CONTROL =
-  'block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-xs ring-1 ring-inset ' +
+  'block w-full rounded-lg border-0 bg-white px-3 py-1.5 text-sm text-slate-900 shadow-xs ring-1 ring-inset ' +
   'placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-600 focus:outline-none disabled:bg-slate-50';
 
 export default function FormField({ label, name, error, hint, as = 'input', options = [], className, ...inputProps }) {

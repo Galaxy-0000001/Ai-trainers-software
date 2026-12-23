@@ -84,7 +84,7 @@ export default function CommissionForm({ payment, onSubmit, onCancel }) {
           <span className="text-sm font-medium text-slate-700">{form.values.commissionPaid ? 'Calculated' : 'Commission due'}</span>
           <div
             className={cn(
-              'flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm ring-1 ring-inset',
+              'flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ring-1 ring-inset',
               calculated === null ? 'bg-slate-50 text-slate-400 ring-slate-200' : 'bg-amber-50 font-semibold text-amber-800 ring-amber-200',
             )}
           >

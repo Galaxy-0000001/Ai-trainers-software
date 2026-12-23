@@ -71,7 +71,7 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
 
   if (editing) {
     return (
-      <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-5">
         <PageHeader title={`Edit ${trainer.data.name}`} description="Change any detail, then save." />
         <TrainerForm
           isEdit
@@ -85,7 +85,7 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
 
   if (editingAccount) {
     return (
-      <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-5">
         <PageHeader title="Update your account" description="Update your LinkedIn and platform account passwords." />
         <AccountUpdateForm
           trainer={trainer.data}
