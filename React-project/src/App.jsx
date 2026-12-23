@@ -19,6 +19,7 @@ const MyProfilePage = lazy(() => import('./pages/trainer/MyProfilePage'));
 const CommissionCalculatorPage = lazy(() => import('./pages/admin/CommissionCalculatorPage'));
 const LeadHomePage = lazy(() => import('./pages/lead/LeadHomePage'));
 const GreenlightPage = lazy(() => import('./pages/GreenlightPage'));
+const ExportDataPage = lazy(() => import('./pages/admin/ExportDataPage'));
 
 function HomeRedirect() {
   const { user, checking } = useAuth();
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="/admin/trainers/:trainerId" element={<TrainerDetailPage />} />
             <Route path="/admin/leads" element={<LeadListPage />} />
             <Route path="/admin/leads/:leadId/convert" element={<LeadConvertPage />} />
+            <Route path="/admin/export-data" element={<ExportDataPage />} />
             <Route path="/admin/commission-calculator" element={<CommissionCalculatorPage />} />
             <Route path="/admin/greenlight" element={<GreenlightPage />} />
           </Route>
