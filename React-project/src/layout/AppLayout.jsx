@@ -34,7 +34,7 @@ export default function AppLayout() {
       />
       <MobileTopBar onLogout={handleLogout} onInstall={install} onMenu={() => setMobileMenuOpen(true)} />
 
-      <main className="w-full min-w-0 p-[10px]">
+      <main className="w-full min-w-0 p-[10px] pb-[calc(66px+env(safe-area-inset-bottom))] lg:pb-[10px]">
         <Outlet />
       </main>
 

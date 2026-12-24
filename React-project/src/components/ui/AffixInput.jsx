@@ -1,7 +1,7 @@
 import { cn } from '../../utils/cn';
 
 /** Number input with a symbol inside on the left ($, ₹) and optional text on the right. */
-export default function AffixInput({ label, name, prefix, suffix, error, hint, highlight, required, size = 'md', ...inputProps }) {
+export default function AffixInput({ label, name, prefix, suffix, error, hint, highlight, required, allowNegative = false, size = 'md', ...inputProps }) {
   const id = `field-${name}`;
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -21,7 +21,7 @@ export default function AffixInput({ label, name, prefix, suffix, error, hint, h
           name={name}
           type="number"
           inputMode="decimal"
-          min="0"
+          min={allowNegative ? undefined : '0'}
           required={required}
           className={cn(
             'block w-full min-w-0 border-0 bg-transparent px-2 tabular-nums placeholder:text-slate-400 focus:outline-none',

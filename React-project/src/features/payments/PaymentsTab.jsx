@@ -1,6 +1,6 @@
 /** Greenlite payment history: every payment (1st, 2nd...), what reached the bank, and commission. */
 import { useState } from 'react';
-import { CircleCheckBig, Copy, HandCoins, Landmark, Mail, MessageCircle, Pencil, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react';
+import { CircleCheckBig, Copy, EllipsisVertical, HandCoins, Landmark, Mail, MessageCircle, Pencil, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -19,6 +19,7 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
   const [viewing, setViewing] = useState(null); // payment shown in the details popup
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState('');
+  const [openMenuId, setOpenMenuId] = useState(null);
   const { payments, summary } = data;
 
   function showToast(message) {
@@ -180,7 +181,6 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
             <h3 className="text-sm font-semibold text-slate-900">Payment history</h3>
-            <p className="text-xs text-slate-500">Greenlite payments, newest first · click a row for details</p>
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -194,7 +194,7 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
               <RefreshCw className={cn('size-4', refreshing && 'animate-spin')} aria-hidden="true" />
             </Button>
             {canEdit && (
-              <Button icon={Plus} onClick={() => setEditing('new')}>
+              <Button size="sm" icon={Plus} onClick={() => setEditing('new')}>
                 Add payment
               </Button>
             )}
@@ -261,33 +261,48 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
                       </div>
                     </td>
                     <td>
-                      <div className="flex justify-end gap-1" onClick={(event) => event.stopPropagation()}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon={Copy}
-                          onClick={() => copyPaymentMessage(payment)}
-                          aria-label="Copy payment follow-up message"
-                          title="Copy message"
-                        />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon={MessageCircle}
-                          onClick={() => openWhatsApp(payment)}
-                          aria-label="Send payment follow-up on WhatsApp"
-                          title="Send on WhatsApp"
-                        />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon={Mail}
-                          onClick={() => openEmail(payment)}
-                          aria-label="Send payment follow-up by email"
-                          title="Send email"
-                        />
-                        {canEdit && <Button variant="ghost" size="sm" icon={Pencil} onClick={() => setEditing(payment)} aria-label="Edit payment" />}
-                        {canDelete && <Button variant="ghost" size="sm" icon={Trash2} className="text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => deletePayment(payment)} aria-label="Delete payment" />}
+                      <div className="relative flex justify-end gap-1" onClick={(event) => event.stopPropagation()}>
+                        <div className="md:hidden">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={EllipsisVertical}
+                            onClick={() => setOpenMenuId(openMenuId === payment.id ? null : payment.id)}
+                            aria-label="Open payment actions"
+                            title="Payment actions"
+                          />
+                          {openMenuId === payment.id && (
+                            null
+                          )}
+                        </div>
+                        <div className="hidden gap-1 md:flex">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={Copy}
+                            onClick={() => copyPaymentMessage(payment)}
+                            aria-label="Copy payment follow-up message"
+                            title="Copy message"
+                          />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={MessageCircle}
+                            onClick={() => openWhatsApp(payment)}
+                            aria-label="Send payment follow-up on WhatsApp"
+                            title="Send on WhatsApp"
+                          />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={Mail}
+                            onClick={() => openEmail(payment)}
+                            aria-label="Send payment follow-up by email"
+                            title="Send email"
+                          />
+                          {canEdit && <Button variant="ghost" size="sm" icon={Pencil} onClick={() => setEditing(payment)} aria-label="Edit payment" />}
+                          {canDelete && <Button variant="ghost" size="sm" icon={Trash2} className="text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => deletePayment(payment)} aria-label="Delete payment" />}
+                        </div>
                       </div>
                     </td>
                   </tr>
@@ -297,6 +312,36 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
           </div>
         )}
       </Card>
+
+      {openMenuId !== null && (() => {
+        const menuPayment = payments.find((payment) => payment.id === openMenuId);
+        if (!menuPayment) return null;
+        return (
+          <Modal title="Payment actions" onClose={() => setOpenMenuId(null)}>
+            <div className="grid grid-cols-1 gap-2">
+              <button type="button" className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50" onClick={() => { copyPaymentMessage(menuPayment); setOpenMenuId(null); }}>
+                <Copy className="size-5" /> Copy message
+              </button>
+              <button type="button" className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50" onClick={() => { openWhatsApp(menuPayment); setOpenMenuId(null); }}>
+                <MessageCircle className="size-5" /> WhatsApp
+              </button>
+              <button type="button" className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50" onClick={() => { openEmail(menuPayment); setOpenMenuId(null); }}>
+                <Mail className="size-5" /> Email
+              </button>
+              {canEdit && (
+                <button type="button" className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50" onClick={() => { setEditing(menuPayment); setOpenMenuId(null); }}>
+                  <Pencil className="size-5" /> Edit payment
+                </button>
+              )}
+              {canDelete && (
+                <button type="button" className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-rose-600 hover:bg-rose-50" onClick={() => { setOpenMenuId(null); deletePayment(menuPayment); }}>
+                  <Trash2 className="size-5" /> Delete payment
+                </button>
+              )}
+            </div>
+          </Modal>
+        );
+      })()}
 
       {viewing && (
         <Modal title="Payment details" size="lg" onClose={() => setViewing(null)}>

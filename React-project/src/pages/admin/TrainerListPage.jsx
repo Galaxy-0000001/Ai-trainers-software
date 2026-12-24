@@ -1,7 +1,7 @@
 /** All AI trainers. Filter by status, search, and click a trainer to open their details. */
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, MessageCircle, Phone, Plus, RotateCcw, Users } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, CalendarCheck, ChevronDown, ChevronRight, CircleCheck, MessageCircle, Phone, Plus, RefreshCw, RotateCcw, SlidersHorizontal, Users } from 'lucide-react';
 import TrainerStatusBadge from '../../components/TrainerStatusBadge';
 import Alert from '../../components/ui/Alert';
 import Badge from '../../components/ui/Badge';
@@ -18,8 +18,8 @@ import CommissionStatus from '../../features/payments/CommissionStatus';
 import PaymentDetails from '../../features/payments/PaymentDetails';
 import { formatCheckInDate, formatCurrency, formatDate, formatMoney, formatNumber, ordinal } from '../../utils/format';
 import { useDebounced } from '../../hooks/useDebounced';
-import { useFetch } from '../../hooks/useFetch';
-import { TRAINER_STATUSES } from '../../utils/constants';
+import { clearFetchCache, useFetch } from '../../hooks/useFetch';
+import { labelOf, TRAINER_STATUSES } from '../../utils/constants';
 
 const STATUS_FILTERS = [{ value: '', label: 'All statuses' }, ...TRAINER_STATUSES];
 const PAYMENT_STATUS_FILTERS = [
@@ -115,6 +115,14 @@ function SortHeader({ label, sortKey, sort, onSort, className = '' }) {
   );
 }
 
+function mobileTrainerStage(trainer) {
+  if (trainer.lastPaymentStatus === 'no_payment') return 'none';
+  if (trainer.latestCommissionPaid) return 'settled';
+  if (trainer.latestBankReceived !== null && trainer.latestBankReceived !== undefined) return 'due';
+  if (trainer.lastPaymentStatus === 'waiting') return 'waiting';
+  return 'none';
+}
+
 export default function TrainerListPage() {
   const navigate = useNavigate();
   const initialState = readTrainerListState();
@@ -122,6 +130,7 @@ export default function TrainerListPage() {
   const [status, setStatus] = useState(initialState.status);
   const [paymentStatus, setPaymentStatus] = useState(initialState.paymentStatus);
   const [referralName, setReferralName] = useState(initialState.referralName);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [expanded, setExpanded] = useState(null);
   const [checkIns, setCheckIns] = useState({});
   const [paymentHistory, setPaymentHistory] = useState({});
@@ -131,6 +140,7 @@ export default function TrainerListPage() {
   const [sort, setSort] = useState(initialState.sort);
   const [page, setPage] = useState(initialState.page);
   const [pageSize, setPageSize] = useState(initialState.pageSize);
+  const [mobileStage, setMobileStage] = useState('all');
   const query = useDebounced(search.trim());
   const { data: trainers, loading, error, reload: reloadTrainers } = useFetch(
     async () => {
@@ -153,7 +163,13 @@ export default function TrainerListPage() {
     setSort({ key: null, direction: 'asc' });
     setPage(1);
     setPageSize(15);
+    setMobileStage('all');
     localStorage.removeItem(TRAINER_LIST_STATE_KEY);
+  }
+
+  async function refreshTrainerList() {
+    clearFetchCache();
+    await reloadTrainers(true);
   }
 
   function changeSort(sortKey) {
@@ -215,9 +231,21 @@ export default function TrainerListPage() {
     });
   }, [filteredTrainers, sort, checkIns]);
 
+  const mobileFilteredTrainers = useMemo(() => {
+    if (!sortedTrainers) return sortedTrainers;
+    if (mobileStage === 'all') return sortedTrainers;
+    return sortedTrainers.filter((trainer) => {
+      if (mobileStage === 'checkin') {
+        return checkInValues(trainer).status === 'pending';
+      }
+      return mobileTrainerStage(trainer) === mobileStage;
+    });
+  }, [sortedTrainers, mobileStage, checkIns]);
+
   const totalPages = sortedTrainers ? Math.max(1, Math.ceil(sortedTrainers.length / pageSize)) : 1;
   const pageStart = (page - 1) * pageSize;
   const visibleTrainers = sortedTrainers?.slice(pageStart, pageStart + pageSize) ?? [];
+  const mobileVisibleTrainers = mobileFilteredTrainers?.slice(pageStart, pageStart + pageSize) ?? [];
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -298,7 +326,7 @@ export default function TrainerListPage() {
         }
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="hidden flex-col gap-3 md:flex md:flex-row md:items-center">
         <SearchInput
           value={search}
           onChange={(value) => {
@@ -409,11 +437,181 @@ export default function TrainerListPage() {
         </label>
       </div>
 
+      <div className="grid gap-3 md:hidden">
+        <div className="flex gap-2">
+          <div className="min-w-0 flex-1">
+            <SearchInput
+              value={search}
+              onChange={(value) => {
+                setSearch(value);
+                setPage(1);
+              }}
+              placeholder="Name, phone, email or ID"
+            />
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="size-10 px-0"
+            onClick={() => setMobileFiltersOpen(true)}
+            aria-label="Open trainer filters"
+            title="Filter and sort"
+          >
+            <SlidersHorizontal className="size-5" aria-hidden="true" />
+          </Button>
+        </div>
+
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Payment stage">
+          {[
+            ['all', 'All'],
+            ['waiting', 'Waiting'],
+            ['due', 'Commission due'],
+            ['settled', 'Settled'],
+            ['checkin', 'Check-in due'],
+            ['none', 'No payment'],
+          ].map(([stage, label]) => {
+            const count = stage === 'all'
+              ? sortedTrainers?.length ?? 0
+              : stage === 'checkin'
+                ? sortedTrainers?.filter((trainer) => checkInValues(trainer).status === 'pending').length ?? 0
+                : sortedTrainers?.filter((trainer) => mobileTrainerStage(trainer) === stage).length ?? 0;
+            return (
+              <button
+                key={stage}
+                type="button"
+                onClick={() => {
+                  setMobileStage(stage);
+                  setPage(1);
+                }}
+                aria-pressed={mobileStage === stage}
+                className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ${
+                  mobileStage === stage
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {label} <span className={mobileStage === stage ? 'text-white' : 'text-slate-900'}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {mobileFiltersOpen && (
+        <Modal title="Filter and sort trainers" onClose={() => setMobileFiltersOpen(false)}>
+          <div className="grid grid-cols-1 gap-4">
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Status
+              <select
+                value={status}
+                onChange={(event) => {
+                  setStatus(event.target.value);
+                  setPage(1);
+                }}
+                className="rounded-lg border-0 bg-white py-2 px-3 ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
+              >
+                {STATUS_FILTERS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Payment status
+              <select
+                value={paymentStatus}
+                onChange={(event) => {
+                  setPaymentStatus(event.target.value);
+                  setPage(1);
+                }}
+                className="rounded-lg border-0 bg-white py-2 px-3 ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
+              >
+                {PAYMENT_STATUS_FILTERS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Referral
+              <select
+                value={referralName}
+                onChange={(event) => {
+                  setReferralName(event.target.value);
+                  setPage(1);
+                }}
+                className="rounded-lg border-0 bg-white py-2 px-3 ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
+              >
+                <option value="">All referrals</option>
+                {referralOptions.map((name) => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Sort
+              <select
+                value={sort.key || ''}
+                onChange={(event) => {
+                  setSort({ key: event.target.value || null, direction: 'asc' });
+                  setPage(1);
+                }}
+                className="rounded-lg border-0 bg-white py-2 px-3 ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
+              >
+                <option value="">Sort: None</option>
+                <option value="trainerCode">Sort: ID</option>
+                <option value="name">Sort: Name</option>
+                <option value="phone">Sort: Mobile</option>
+                <option value="status">Sort: Status</option>
+                <option value="latestBankReceived">Sort: Bank payment</option>
+                <option value="latestCommissionPaid">Sort: Commission</option>
+                <option value="checkInNumber">Sort: Check-in</option>
+              </select>
+            </label>
+            {sort.key && (
+              <Button
+                variant="secondary"
+                onClick={() => setSort((current) => ({
+                  ...current,
+                  direction: current.direction === 'asc' ? 'desc' : 'asc',
+                }))}
+              >
+                Sort {sort.direction === 'asc' ? 'descending' : 'ascending'}
+              </Button>
+            )}
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <Button
+                variant="secondary"
+                icon={RotateCcw}
+                onClick={() => {
+                  resetFilters();
+                  setMobileStage('all');
+                }}
+              >
+                Reset
+              </Button>
+              <Button onClick={() => setMobileFiltersOpen(false)}>Show trainers</Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {sortedTrainers && sortedTrainers.length > 0 && (
         <div className="sticky top-14 z-20 flex items-center justify-between gap-1 bg-white py-1 lg:top-0">
-          <p className="hidden text-xs text-slate-500 sm:block">
-            Showing {pageStart + 1}-{Math.min(pageStart + pageSize, sortedTrainers.length)} of {sortedTrainers.length}
-          </p>
+          <div className="flex items-center gap-1">
+            <p className="text-xs text-slate-500">
+              Showing {pageStart + 1}-{Math.min(pageStart + pageSize, sortedTrainers.length)} of {sortedTrainers.length}
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="px-1.5"
+              onClick={refreshTrainerList}
+              disabled={loading}
+              aria-label="Refresh trainer list"
+              title="Refresh and clear cache"
+            >
+              <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            </Button>
+          </div>
           <div className="ml-auto flex items-center gap-0">
             <Button
               variant="ghost"
@@ -435,7 +633,7 @@ export default function TrainerListPage() {
                     type="button"
                     onClick={() => setPage(number)}
                     aria-current={page === number ? 'page' : undefined}
-                    className={`grid size-5 place-items-center rounded-lg text-sm font-semibold ${
+                    className={`grid size-8 cursor-pointer place-items-center rounded-full text-sm font-semibold transition ${
                       page === number
                         ? 'bg-indigo-600 text-white'
                         : 'text-slate-600 hover:bg-slate-100'
@@ -472,107 +670,117 @@ export default function TrainerListPage() {
       {sortedTrainers && sortedTrainers.length > 0 && (
         <>
           {/* Phone: tappable cards */}
-          <div className="grid grid-cols-1 gap-3 px-1 md:hidden">
-                {visibleTrainers.map((trainer) => (
-              <div
-                key={trainer.id}
-                role="link"
-                tabIndex={0}
-                onClick={() => openTrainer(trainer)}
-                onKeyDown={(event) => event.key === 'Enter' && openTrainer(trainer)}
-                className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 text-left shadow-sm active:bg-slate-50"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-base font-bold text-white">
-                    {trainer.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="truncate text-sm font-bold text-slate-900">{trainer.name}</p>
-                      <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-600">
-                        {trainer.trainerCode}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-2">
-                      <a
-                        href={`tel:${trainer.phone}`}
-                        onClick={(event) => event.stopPropagation()}
-                        className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600"
-                      >
-                        <Phone className="size-3.5" /> {trainer.phone}
-                      </a>
-                      {whatsappUrl(trainer.phone) && (
-                        <a
-                          href={whatsappUrl(trainer.phone)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(event) => event.stopPropagation()}
-                          aria-label={`Open WhatsApp chat for ${trainer.name}`}
-                          title="WhatsApp"
-                          className="grid size-7 place-items-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200 transition hover:bg-emerald-100"
-                        >
-                          <MessageCircle className="size-4" />
-                        </a>
-                      )}
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <TrainerStatusBadge status={trainer.status} />
-                      <BankPaymentBadge trainer={trainer} />
-                      <CommissionBadge trainer={trainer} />
+          <div className="grid grid-cols-1 md:hidden">
+            {mobileVisibleTrainers.map((trainer) => {
+              const stage = mobileTrainerStage(trainer);
+              const checkIn = checkInValues(trainer);
+              const statusText = stage === 'settled'
+                ? 'Settled'
+                : stage === 'due'
+                  ? 'Commission due'
+                  : stage === 'waiting'
+                    ? 'Waiting for payment'
+                    : 'No payment yet';
+              return (
+                <div
+                  key={trainer.id}
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => openTrainer(trainer)}
+                  onKeyDown={(event) => event.key === 'Enter' && openTrainer(trainer)}
+                  className="relative grid grid-cols-1 border-t border-slate-200 px-4 py-3.5 text-left first:border-t-0"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="truncate text-[19px] leading-tight font-semibold text-slate-900">
+                        <span className="mr-1.5 text-[16px] font-semibold text-slate-500">ID {trainer.trainerCode}</span>
+                        {trainer.name}
+                      </h3>
                     </div>
                   </div>
-                </div>
 
-                <div className="mt-3 border-t border-slate-100 pt-3">
-                  <div
-                    className="grid grid-cols-[48px_64px_1fr] items-center gap-1.5"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <select
-                      value={checkInValues(trainer).number}
-                      onChange={(event) => updateCheckIn(trainer, 'number', event.target.value)}
-                      aria-label={`Check-in number for ${trainer.name}`}
-                      className="w-12 min-w-0 rounded-lg border-0 bg-slate-50 py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
-                    >
-                      <option value="">Select</option>
-                      {Array.from({ length: 100 }, (_, index) => index + 1).map((number) => (
-                        <option key={number} value={number}>{number}</option>
-                      ))}
-                    </select>
-                    <input
-                      value="Check-in"
-                      readOnly
-                      aria-label={`Check-in label for ${trainer.name}`}
-                      className="w-16 min-w-0 rounded-lg border-0 bg-slate-100 px-1 text-center text-sm font-medium text-slate-600 ring-1 ring-slate-200"
-                    />
-                    <select
-                      value={checkInValues(trainer).status}
-                      onChange={(event) => updateCheckIn(trainer, 'status', event.target.value)}
-                      aria-label={`Check-in status for ${trainer.name}`}
-                      className="w-20 min-w-0 rounded-lg border-0 bg-white py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
-                    >
-                      <option value="done">Done</option>
-                      <option value="pending">Pending</option>
-                    </select>
+                  <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[13px] leading-tight">
+                    <p className="col-span-2 font-semibold text-slate-700">
+                      {labelOf(TRAINER_STATUSES, trainer.status)}
+                    </p>
+                    <div className="min-w-0">
+                      <p className="text-slate-500">Received in bank</p>
+                      <p className="truncate font-semibold tabular-nums text-emerald-700">
+                        {formatMoney(trainer.latestBankReceived)}
+                      </p>
+                    </div>
+                    <div className="min-w-0 text-right">
+                      <p className="text-slate-500">Commission paid</p>
+                      <p className="truncate font-semibold tabular-nums text-violet-700">
+                        {formatMoney(trainer.latestCommissionPaid ? trainer.latestCommissionAmount : null)}
+                      </p>
+                    </div>
                   </div>
-                  <div
-                    className="mt-1.5 grid grid-cols-[112px_1fr] items-center gap-1.5"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <input
-                      type="date"
-                      value={checkInValues(trainer).date}
-                      onChange={(event) => updateCheckIn(trainer, 'date', event.target.value)}
-                      aria-label={`Check-in date for ${trainer.name}`}
-                      className="w-28 min-w-0 rounded-lg border-0 bg-white py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
-                    />
-                    <span className="flex w-16 items-center justify-center rounded-lg bg-slate-100 px-1 text-sm font-medium text-slate-600 ring-1 ring-slate-200">
-                      {formatCheckInDate(checkInValues(trainer).date)}
-                    </span>
+
+                  <div className="mt-2 grid grid-cols-4 gap-[3px]" aria-label={statusText}>
+                    {[0, 1, 2, 3].map((index) => {
+                      const complete = stage === 'settled' || index < (
+                        stage === 'due' ? 3 : stage === 'waiting' ? 2 : stage === 'none' ? 0 : 0
+                      );
+                      const current = stage === 'waiting' && index === 1 || stage === 'due' && index === 2;
+                      return (
+                        <span
+                          key={index}
+                          className={`h-[5px] rounded-full ${
+                            stage === 'settled'
+                              ? 'bg-emerald-500'
+                              : complete
+                                ? 'bg-indigo-500'
+                                : current
+                                  ? 'bg-amber-400'
+                                  : 'bg-slate-200'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-1 flex items-center" onClick={(event) => event.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCheckIns((current) => ({
+                          ...current,
+                          [trainer.id]: { ...checkIn, status: checkIn.status === 'done' ? 'pending' : 'done' },
+                        }));
+                        updateCheckIn(trainer, 'status', checkIn.status === 'done' ? 'pending' : 'done');
+                      }}
+                      className="flex min-h-9 items-center gap-1.5 rounded-xl px-2 text-[15px] font-medium text-slate-600"
+                      aria-label={`Update check-in for ${trainer.name}`}
+                    >
+                      {checkIn.status === 'done'
+                        ? <CircleCheck className="size-5 text-emerald-600" aria-hidden="true" />
+                        : <CalendarCheck className="size-5 text-amber-600" aria-hidden="true" />}
+                      Check-in {checkIn.number || '—'} {checkIn.status === 'done' ? 'done' : 'due'}
+                      {checkIn.date ? `, ${formatCheckInDate(checkIn.date)}` : ''}
+                    </button>
+                    <a
+                      href={`tel:${trainer.phone}`}
+                      className="ml-auto grid size-10 place-items-center rounded-full text-indigo-600"
+                      aria-label={`Call ${trainer.name}`}
+                    >
+                      <Phone className="size-5" />
+                    </a>
+                    {whatsappUrl(trainer.phone) && (
+                      <a
+                        href={whatsappUrl(trainer.phone)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="grid size-10 place-items-center rounded-full text-indigo-600"
+                        aria-label={`Message ${trainer.name}`}
+                      >
+                        <MessageCircle className="size-5" />
+                      </a>
+                    )}
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Desktop: table, click a row to open */}

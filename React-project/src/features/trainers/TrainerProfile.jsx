@@ -4,7 +4,7 @@
  *  - trainer: sees trainer details read-only
  */
 import { useState } from 'react';
-import { HandCoins, Pencil, Phone, Trash2, UserRound, Wallet } from 'lucide-react';
+import { HandCoins, KeyRound, Pencil, Trash2, UserRound, Wallet } from 'lucide-react';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
 import Loader from '../../components/ui/Loader';
@@ -15,7 +15,7 @@ import { trainersApi } from '../../api/trainersApi';
 import { useFetch } from '../../hooks/useFetch';
 import CommissionTab from '../payments/CommissionTab';
 import PaymentsTab from '../payments/PaymentsTab';
-import BasicInfoTab from './tabs/BasicInfoTab';
+import DetailsInfoTab from './tabs/DetailsInfoTab';
 import ContactInfoTab from './tabs/ContactInfoTab';
 import TrainerForm from './TrainerForm';
 import TrainerHeader from './TrainerHeader';
@@ -24,8 +24,8 @@ import { trainerToFormValues } from './trainerFormValues';
 
 const TABS = [
   { key: 'payments', label: 'Payments', icon: Wallet },
-  { key: 'basic', label: 'Basic info', icon: UserRound },
-  { key: 'contact', label: 'Contact info', icon: Phone },
+  { key: 'details', label: 'Details', icon: UserRound },
+  { key: 'logins', label: 'Logins', icon: KeyRound },
   { key: 'commission', label: 'Commission', icon: HandCoins },
 ];
 
@@ -98,17 +98,20 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
 
   const adminActions = isAdmin && (
     <>
-      <Button icon={Pencil} onClick={() => setEditing(true)}>
-        Edit details
-      </Button>
-      <Button variant="danger" icon={Trash2} onClick={deleteTrainer} aria-label="Delete trainer" />
+      <Button variant="secondary" size="sm" icon={Pencil} onClick={() => setEditing(true)} aria-label="Edit trainer details" title="Edit details" />
+      <Button variant="danger" size="sm" icon={Trash2} onClick={deleteTrainer} aria-label="Delete trainer" title="Delete trainer" />
     </>
   );
 
   const trainerActions = !isAdmin && (
-    <Button icon={Pencil} onClick={() => setEditingAccount(true)}>
-      Update account
-    </Button>
+    <Button
+      variant="secondary"
+      size="sm"
+      icon={Pencil}
+      onClick={() => setEditingAccount(true)}
+      aria-label="Update account"
+      title="Update account"
+    />
   );
 
   function renderPaymentTab(Tab, permissions = {}) {
@@ -135,8 +138,8 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
       <TrainerHeader trainer={trainer.data} actions={isAdmin ? adminActions : trainerActions} />
       <Tabs tabs={TABS} active={activeTab} onChange={setActiveTab} />
 
-      {activeTab === 'basic' && <BasicInfoTab trainer={trainer.data} />}
-      {activeTab === 'contact' && (
+      {activeTab === 'details' && <DetailsInfoTab trainer={trainer.data} />}
+      {activeTab === 'logins' && (
         <ContactInfoTab
           trainer={trainer.data}
           onEditGreenlite={isAdmin

@@ -55,7 +55,6 @@ export default function CommissionTab({ trainerId, trainer, data, reload, canEdi
       <Card flush>
         <div className="px-5 py-4">
           <h3 className="text-sm font-semibold text-slate-900">Commission per payment</h3>
-          <p className="text-xs text-slate-500">Mark each bank payment once its commission is paid</p>
         </div>
 
         {payments.length === 0 ? (

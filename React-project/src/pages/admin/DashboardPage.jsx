@@ -28,7 +28,7 @@ export default function DashboardPage() {
     <div className="grid grid-cols-1 gap-5">
       <PageHeader title={`Hello, ${user.name.split(' ')[0]}`} description="Here is how your AI trainers are doing." />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={Users} tone="indigo" label="AI trainers" value={formatNumber(trainers.total)} hint={`${trainers.active} active`} />
         <StatCard
           icon={UserPlus}

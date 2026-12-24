@@ -4,11 +4,15 @@ import { cn } from '../utils/cn';
 
 export default function BottomNav({ items }) {
   if (items.length < 2) return null;
+  const mobileItems = items.filter((item) =>
+    ['/admin/dashboard', '/admin/trainers', '/admin/leads'].includes(item.to),
+  );
+  const visibleItems = mobileItems.length >= 2 ? mobileItems : items;
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 overflow-x-auto border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-      <div className="flex min-w-full" style={{ width: `max(100%, ${items.length * 96}px)` }}>
-        {items.map(({ to, label, icon: Icon }) => (
+      <div className="flex min-w-full" style={{ width: `max(100%, ${visibleItems.length * 96}px)` }}>
+        {visibleItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
