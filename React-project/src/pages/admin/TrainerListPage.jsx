@@ -16,7 +16,7 @@ import { trainersApi } from '../../api/trainersApi';
 import { paymentsApi } from '../../api/paymentsApi';
 import CommissionStatus from '../../features/payments/CommissionStatus';
 import PaymentDetails from '../../features/payments/PaymentDetails';
-import { formatCheckInDate, formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal } from '../../utils/format';
+import { formatCheckInDate, formatCurrency, formatDate, formatMoney, formatNumber, ordinal } from '../../utils/format';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useFetch } from '../../hooks/useFetch';
 import { TRAINER_STATUSES } from '../../utils/constants';
@@ -108,7 +108,7 @@ export default function TrainerListPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const query = useDebounced(search.trim());
-  const { data: trainers, loading, error } = useFetch(
+  const { data: trainers, loading, error, reload: reloadTrainers } = useFetch(
     async () => {
       const data = await trainersApi.list({ search: query, status, paymentStatus });
       return Promise.all(data.map(async (trainer) => {
@@ -256,7 +256,6 @@ export default function TrainerListPage() {
     }
 
     setExpanded(trainer.id);
-    if (paymentHistory[trainer.id]) return;
 
     setPaymentLoading((current) => ({ ...current, [trainer.id]: true }));
     setPaymentError((current) => ({ ...current, [trainer.id]: '' }));
@@ -674,7 +673,7 @@ export default function TrainerListPage() {
                                     <thead>
                                       <tr>
                                         <th>Payment</th>
-                                        <th>Entered on</th>
+                                        <th>Week covered</th>
                                         <th className="num">USD amount</th>
                                         <th className="num">INR amount</th>
                                         <th className="num">Paid tasks</th>
@@ -695,7 +694,11 @@ export default function TrainerListPage() {
                                               {ordinal(payment.number)} payment
                                             </Badge>
                                           </td>
-                                          <td className="text-slate-600">{formatDateTime(payment.createdAt)}</td>
+                                          <td className="text-slate-600">
+                                            {payment.weekStartDate && payment.weekEndDate
+                                              ? `${formatDate(payment.weekStartDate)} - ${formatDate(payment.weekEndDate)}`
+                                              : 'Not specified'}
+                                          </td>
                                           <td className="num">
                                             <AmountCell value={payment.withdrawalAmountUsd} currency="USD" />
                                           </td>

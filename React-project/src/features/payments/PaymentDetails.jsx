@@ -71,6 +71,8 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
   );
   const [receivedAmount, setReceivedAmount] = useState(payment.receivedAmount ?? '');
   const [receivedDate, setReceivedDate] = useState(payment.receivedDate ?? today());
+  const [savingReceived, setSavingReceived] = useState(false);
+  const [toast, setToast] = useState('');
   const notificationKey = `payment_notification_${payment.id}`;
   const [notificationSent, setNotificationSent] = useState(
     () => localStorage.getItem(notificationKey) === 'sent',
@@ -110,7 +112,7 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
     setReceivedInBankChecked(isReceived);
     setReceivedAmount(payment.receivedAmount ?? '');
     setReceivedDate(payment.receivedDate ?? today());
-  }, [payment.id, payment.receivedAmount, payment.receivedDate]);
+  }, [payment.id, payment.receivedAmount, payment.receivedDate, payment.number]);
 
   const receivedInBank = receivedInBankChecked;
   const paymentMessage = trainer
@@ -122,12 +124,27 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
     setNotificationSent(true);
   }
 
-  function saveReceivedInBank() {
+  async function saveReceivedInBank() {
     if (receivedInBankChecked && (!receivedAmount || Number(receivedAmount) <= 0)) return;
-    onReceivedChange?.({
-      receivedAmount: receivedInBankChecked ? Number(receivedAmount) : null,
-      receivedDate: receivedInBankChecked ? receivedDate : null,
-    });
+    setSavingReceived(true);
+    try {
+      await onReceivedChange?.({
+        receivedAmount: receivedInBankChecked ? Number(receivedAmount) : null,
+        receivedDate: receivedInBankChecked ? receivedDate : null,
+      });
+      if (receivedInBankChecked) {
+        markNotificationSent();
+        setToast('Payment updated and receipt email opened');
+        window.location.assign(emailUrl);
+      } else {
+        setToast('Payment status updated');
+      }
+    } catch (error) {
+      setToast(error?.message || 'Could not update payment');
+    } finally {
+      setSavingReceived(false);
+      window.setTimeout(() => setToast(''), 4000);
+    }
   }
 
   const phoneDigits = String(trainer?.phone || '').replace(/\D/g, '');
@@ -137,10 +154,7 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
     : null;
   const adminEmail = 'galaxyscript55@gmail.com';
   const recipientEmail = trainer?.email || '';
-  const emailRecipients = recipientEmail
-    ? `${recipientEmail},${adminEmail}`
-    : adminEmail;
-  const emailUrl = `mailto:${encodeURIComponent(emailRecipients)}?subject=${encodeURIComponent(`Payment receipt - ${ordinal(payment.number)} payment`)}&body=${encodeURIComponent(
+  const emailUrl = `mailto:${encodeURIComponent(recipientEmail || adminEmail)}?cc=${encodeURIComponent(adminEmail)}&subject=${encodeURIComponent(`Payment receipt - ${ordinal(payment.number)} payment`)}&body=${encodeURIComponent(
     `PAYMENT RECEIPT\n` +
     `============================\n\n` +
     `Name: ${trainer?.name || 'Trainer'}\n` +
@@ -155,6 +169,14 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
 
   return (
     <div className="grid grid-cols-1 gap-4">
+      {toast && (
+        <div
+          role="status"
+          className="fixed right-4 bottom-4 z-[70] max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-xl"
+        >
+          {toast}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gradient-to-r from-indigo-50 to-violet-50 px-4 py-3">
         <Badge tone={payment.number === 1 ? 'violet' : 'indigo'} size="lg">
           {ordinal(payment.number)} payment
@@ -208,9 +230,9 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
             <Button
               size="sm"
               onClick={saveReceivedInBank}
-              disabled={receivedInBankChecked && (!receivedAmount || Number(receivedAmount) <= 0)}
+              disabled={savingReceived || (receivedInBankChecked && (!receivedAmount || Number(receivedAmount) <= 0))}
             >
-              Save received amount
+              {savingReceived ? 'Saving…' : receivedInBankChecked ? 'Save & send receipt' : 'Save payment status'}
             </Button>
           </div>
         )}

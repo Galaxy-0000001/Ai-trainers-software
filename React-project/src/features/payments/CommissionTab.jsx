@@ -13,14 +13,31 @@ import CommissionForm from './CommissionForm';
 import CommissionStatus from './CommissionStatus';
 import GreenliteAmount from './GreenliteAmount';
 
-export default function CommissionTab({ trainerId, data, reload, canEdit }) {
+export default function CommissionTab({ trainerId, trainer, data, reload, canEdit }) {
   const [editing, setEditing] = useState(null);
   const { payments, summary } = data;
 
   async function saveCommission(values) {
     await paymentsApi.updateCommission(trainerId, editing.id, values);
     setEditing(null);
-    reload();
+    await reload();
+    if (values.commissionPaid) {
+      const adminEmail = 'galaxyscript55@gmail.com';
+      const recipientEmail = trainer?.email || '';
+      const mailUrl = `mailto:${encodeURIComponent(recipientEmail || adminEmail)}?cc=${encodeURIComponent(adminEmail)}&subject=${encodeURIComponent(`Commission paid - ${ordinal(editing.number)} payment`)}&body=${encodeURIComponent(
+        `COMMISSION PAID\n` +
+        `============================\n\n` +
+        `Name: ${trainer?.name || 'Trainer'}\n` +
+        `Payment: ${ordinal(editing.number)} payment\n` +
+        `Commission amount: ${formatMoney(values.commissionAmount)}\n` +
+        `Commission percentage: ${values.commissionPercent === '' ? '—' : `${values.commissionPercent}%`}\n` +
+        `Paid on: ${formatDate(values.commissionPaidDate)}\n\n` +
+        `Status: Commission paid to us\n\n` +
+        `============================\n` +
+        `Admin: ${adminEmail}`,
+      )}`;
+      window.location.assign(mailUrl);
+    }
   }
 
   return (

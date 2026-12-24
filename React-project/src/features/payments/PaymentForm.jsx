@@ -285,24 +285,12 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
         </div>
       </Step>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Step number={2} title="Withdrawn from Greenlite" adminOnly={financialFieldsLocked}>
-          <UsdInrFields
-            form={form}
-            names={{ usd: 'withdrawalAmountUsd', price: 'dollarPrice', inr: 'withdrawalAmountInr' }}
-            required={!financialFieldsLocked}
-            disabled={financialFieldsLocked}
-          />
-          <FormField label="Paid tasks" type="number" inputMode="numeric" min="0" step="1" {...field('tasksPaid', financialFieldsLocked)} />
-        </Step>
+      <Step number={2} title="Received in bank" columns={2} adminOnly={financialFieldsLocked}>
+        <AffixInput label="Amount received" prefix="₹" placeholder="0.00" step="0.01" {...commissionField('receivedAmount', financialFieldsLocked)} />
+        <FormField label="Received date" type="date" {...field('receivedDate', financialFieldsLocked)} />
+      </Step>
 
-        <Step number={3} title="Received in bank" adminOnly={financialFieldsLocked}>
-          <AffixInput label="Amount received" prefix="₹" placeholder="0.00" step="0.01" {...commissionField('receivedAmount', financialFieldsLocked)} />
-          <FormField label="Received date" type="date" {...field('receivedDate', financialFieldsLocked)} />
-        </Step>
-      </div>
-
-      <Step number={4} title="Commission & notes" columns={4} adminOnly={financialFieldsLocked}>
+      <Step number={3} title="Commission & notes" columns={4} adminOnly={financialFieldsLocked}>
         <FormField label="Commission paid?" as="select" options={YES_NO} {...commissionField('commissionPaid', financialFieldsLocked)} />
         <AffixInput label="Commission %" prefix="%" placeholder="e.g. 20" step="0.01" max="100" {...commissionField('commissionPercent', financialFieldsLocked)} />
         {commissionPaid && (

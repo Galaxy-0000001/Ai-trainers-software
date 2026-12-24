@@ -148,7 +148,7 @@ export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
         />
       )}
       {activeTab === 'payments' && renderPaymentTab(PaymentsTab, { canEdit: true, canDelete: isAdmin, canEditFinancials: isAdmin })}
-      {activeTab === 'commission' && renderPaymentTab(CommissionTab)}
+      {activeTab === 'commission' && renderPaymentTab(CommissionTab, { trainer: trainer.data })}
     </div>
   );
 }

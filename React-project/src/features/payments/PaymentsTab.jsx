@@ -9,7 +9,7 @@ import Modal from '../../components/ui/Modal';
 import StatCard from '../../components/ui/StatCard';
 import { paymentsApi } from '../../api/paymentsApi';
 import { cn } from '../../utils/cn';
-import { formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal } from '../../utils/format';
+import { formatCurrency, formatDate, formatMoney, formatNumber, ordinal } from '../../utils/format';
 import CommissionStatus from './CommissionStatus';
 import PaymentDetails from './PaymentDetails';
 import PaymentForm from './PaymentForm';
@@ -52,7 +52,7 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
   }
 
   async function saveReceivedInBank(received) {
-    await paymentsApi.update(trainerId, viewing.id, {
+    const updated = await paymentsApi.update(trainerId, viewing.id, {
       withdrawalAmountInr: viewing.withdrawalAmount ?? '',
       withdrawalAmountUsd: viewing.withdrawalAmountUsd ?? '',
       dollarPrice: viewing.exchangeRate ?? '',
@@ -73,8 +73,9 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
       commissionPaidDate: viewing.commissionPaidDate ?? '',
       notes: viewing.notes ?? '',
     });
-    setViewing((current) => current ? { ...current, ...received } : current);
+    setViewing(updated);
     await reload();
+    return updated;
   }
 
   return (
@@ -127,7 +128,7 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
               <thead>
                 <tr>
                   <th>Payment</th>
-                  <th>Entered on</th>
+                  <th>Week covered</th>
                   <th className="num">USD amount</th>
                   <th className="num">INR amount</th>
                   <th className="num">Paid tasks</th>
@@ -143,7 +144,11 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
                     <td>
                       <Badge tone={payment.number === 1 ? 'violet' : 'indigo'}>{ordinal(payment.number)} payment</Badge>
                     </td>
-                    <td className="text-slate-600">{formatDateTime(payment.createdAt)}</td>
+                    <td className="text-slate-600">
+                      {payment.weekStartDate && payment.weekEndDate
+                        ? `${formatDate(payment.weekStartDate)} - ${formatDate(payment.weekEndDate)}`
+                        : 'Not specified'}
+                    </td>
                     <td className="num">
                       <AmountCell value={payment.withdrawalAmountUsd} currency="USD" />
                     </td>

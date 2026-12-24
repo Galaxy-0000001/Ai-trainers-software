@@ -1,0 +1,1 @@
+import{S as e,x as t}from"./index-DyVjz-aB.js";import{t as n}from"./TrainerProfile-B7xAYxNt.js";var r=e();function i(){let{user:e}=t();return r.jsx(n,{trainerId:e.id,isAdmin:!1})}export{i as default};
