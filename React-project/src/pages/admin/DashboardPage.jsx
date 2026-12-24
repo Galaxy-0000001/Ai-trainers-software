@@ -1,5 +1,6 @@
 /** Admin home: headline numbers and charts for trainers, leads, money and projects. */
-import { ArrowDownToLine, CircleAlert, FolderKanban, HandCoins, Landmark, ListChecks, UserPlus, Users } from 'lucide-react';
+import { ArrowDownToLine, CalendarCheck, CircleAlert, FolderKanban, HandCoins, Landmark, ListChecks, PartyPopper, UserPlus, Users, Wallet } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Alert from '../../components/ui/Alert';
 import Loader from '../../components/ui/Loader';
 import PageHeader from '../../components/ui/PageHeader';
@@ -23,6 +24,11 @@ export default function DashboardPage() {
   if (error) return <Alert>{error.message}</Alert>;
 
   const { trainers, leads, payments, projects, monthly } = data;
+  const needsYouToday = data.needsYouToday ?? {
+    paymentsToFollowUp: 0,
+    checkInsDueToday: 0,
+    checkInsDue: 0,
+  };
 
   return (
     <div className="grid grid-cols-1 gap-5">
@@ -61,6 +67,45 @@ export default function DashboardPage() {
           hint={`${formatNumber(projects.total)} in total`}
         />
       </div>
+
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <h2 className="text-base font-bold text-slate-900">Needs you today</h2>
+        <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
+          <Link
+            to="/admin/trainers"
+            className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 transition hover:bg-slate-50"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
+              <Wallet className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900">Payments to follow up</p>
+              <p className="mt-0.5 text-xs text-slate-500">Approved, not in bank yet</p>
+            </div>
+            <strong className="ml-auto text-lg tabular-nums text-slate-900">
+              {formatNumber(needsYouToday.paymentsToFollowUp)}
+            </strong>
+          </Link>
+
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+            <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${needsYouToday.checkInsDue === 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-violet-50 text-violet-600'}`}>
+              {needsYouToday.checkInsDue === 0
+                ? <PartyPopper className="size-5" aria-hidden="true" />
+                : <CalendarCheck className="size-5" aria-hidden="true" />}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900">
+                {needsYouToday.checkInsDue === 0 ? 'All commission collected' : 'Check-ins due'}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {needsYouToday.checkInsDue === 0
+                  ? 'Nothing pending from trainers'
+                  : `${formatNumber(needsYouToday.checkInsDue)} check-ins pending`}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <MoneyFlowChart data={monthly.money} className="xl:col-span-2" />
