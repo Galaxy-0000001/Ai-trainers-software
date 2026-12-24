@@ -16,7 +16,7 @@ import { trainersApi } from '../../api/trainersApi';
 import { paymentsApi } from '../../api/paymentsApi';
 import CommissionStatus from '../../features/payments/CommissionStatus';
 import PaymentDetails from '../../features/payments/PaymentDetails';
-import { formatCheckInDate, formatCurrency, formatDate, formatMoney, formatNumber, ordinal } from '../../utils/format';
+import { formatCheckInDate, formatCurrency, formatDate, formatMoney, formatNumber, ordinal, today } from '../../utils/format';
 import { useDebounced } from '../../hooks/useDebounced';
 import { clearFetchCache, useFetch } from '../../hooks/useFetch';
 import { labelOf, TRAINER_STATUSES } from '../../utils/constants';
@@ -868,7 +868,29 @@ export default function TrainerListPage() {
                           <div className="flex items-center gap-2">
                             <select
                               value={checkInValues(trainer).number}
-                              onChange={(event) => updateCheckIn(trainer, 'number', event.target.value)}
+                              onChange={(event) => {
+                                const number = event.target.value;
+                                if (!number) {
+                                  updateCheckIn(trainer, 'number', '');
+                                  return;
+                                }
+                                const previous = checkInValues(trainer);
+                                const next = {
+                                  ...previous,
+                                  number,
+                                  status: 'done',
+                                  date: today(),
+                                };
+                                setCheckIns((current) => ({ ...current, [trainer.id]: next }));
+                                trainersApi.updateCheckIn(trainer.id, {
+                                  checkInNumber: Number(number),
+                                  checkInStatus: 'done',
+                                  checkInDate: next.date,
+                                }).catch((updateError) => {
+                                  setCheckIns((current) => ({ ...current, [trainer.id]: previous }));
+                                  window.alert(updateError.message);
+                                });
+                              }}
                               aria-label={`Check-in number for ${trainer.name}`}
                               className="w-12 rounded-lg border-0 bg-slate-50 py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
                             >
