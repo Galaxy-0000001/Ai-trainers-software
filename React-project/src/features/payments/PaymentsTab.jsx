@@ -1,6 +1,6 @@
 /** Greenlite payment history: every payment (1st, 2nd...), what reached the bank, and commission. */
 import { useState } from 'react';
-import { ArrowDownToLine, CircleCheckBig, Copy, HandCoins, Landmark, Mail, MessageCircle, Pencil, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react';
+import { CircleCheckBig, Copy, HandCoins, Landmark, Mail, MessageCircle, Pencil, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -13,11 +13,6 @@ import { formatCurrency, formatDate, formatMoney, formatNumber, ordinal } from '
 import CommissionStatus from './CommissionStatus';
 import PaymentDetails from './PaymentDetails';
 import PaymentForm from './PaymentForm';
-
-function AmountCell({ value, currency }) {
-  if (value === null) return <span className="text-slate-400">—</span>;
-  return <span className="font-semibold text-slate-900">{formatCurrency(value, currency)}</span>;
-}
 
 export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit, canDelete = canEdit, canEditFinancials = canEdit }) {
   const [editing, setEditing] = useState(null); // null | 'new' | payment
@@ -175,14 +170,7 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
           {toast}
         </div>
       )}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          icon={ArrowDownToLine}
-          tone="indigo"
-          label="Greenlite amount"
-          value={formatMoney(summary.totalWithdrawn)}
-          hint={`≈ ${formatCurrency(summary.totalWithdrawnUsd, 'USD')} · ${summary.paymentCount} payments`}
-        />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard icon={CircleCheckBig} tone="sky" label="Total tasks paid" value={formatNumber(summary.totalTasksPaid)} />
         <StatCard icon={Landmark} tone="emerald" label="Received in bank" value={formatMoney(summary.totalReceived)} />
         <StatCard icon={HandCoins} tone="violet" label="Commission paid to us" value={formatMoney(summary.totalCommissionPaid)} />
@@ -224,9 +212,7 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
                 <tr>
                   <th>Payment</th>
                   <th>Week covered</th>
-                  <th className="num">USD amount</th>
-                  <th className="num">INR amount</th>
-                  <th className="num">Paid tasks</th>
+                  <th className="text-center">Total approved tasks</th>
                   <th>Approved</th>
                   <th className="num">Received in bank</th>
                   <th>Payment status</th>
@@ -245,13 +231,7 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
                         ? `${formatDate(payment.weekStartDate)} - ${formatDate(payment.weekEndDate)}`
                         : 'Not specified'}
                     </td>
-                    <td className="num">
-                      <AmountCell value={payment.withdrawalAmountUsd} currency="USD" />
-                    </td>
-                    <td className="num">
-                      <AmountCell value={payment.withdrawalAmount} currency="INR" />
-                    </td>
-                    <td className="num">{payment.tasksPaid === null ? '—' : formatNumber(payment.tasksPaid)}</td>
+                    <td className="text-center font-semibold">{payment.approvedTasks === null ? '—' : formatNumber(payment.approvedTasks)}</td>
                     <td>
                       <p className="font-semibold text-slate-900">
                         {payment.approvedTasks === null ? '—' : `${formatNumber(payment.approvedTasks)} tasks`}

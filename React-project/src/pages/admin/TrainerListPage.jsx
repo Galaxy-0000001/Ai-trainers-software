@@ -96,11 +96,6 @@ function CommissionBadge({ trainer }) {
   return <Badge tone="amber">Commission pending</Badge>;
 }
 
-function AmountCell({ value, currency }) {
-  if (value === null) return <span className="text-slate-400">—</span>;
-  return <span className="font-semibold text-slate-900">{formatCurrency(value, currency)}</span>;
-}
-
 function SortHeader({ label, sortKey, sort, onSort, className = '' }) {
   const active = sort.key === sortKey;
   const Icon = active ? (sort.direction === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
@@ -715,9 +710,7 @@ export default function TrainerListPage() {
                                       <tr>
                                         <th>Payment</th>
                                         <th>Week covered</th>
-                                        <th className="num">USD amount</th>
-                                        <th className="num">INR amount</th>
-                                        <th className="num">Paid tasks</th>
+                                        <th className="text-center">Total approved tasks</th>
                                         <th className="num">Received in bank</th>
                                         <th>Payment status</th>
                                         <th>Commission</th>
@@ -740,14 +733,8 @@ export default function TrainerListPage() {
                                               ? `${formatDate(payment.weekStartDate)} - ${formatDate(payment.weekEndDate)}`
                                               : 'Not specified'}
                                           </td>
-                                          <td className="num">
-                                            <AmountCell value={payment.withdrawalAmountUsd} currency="USD" />
-                                          </td>
-                                          <td className="num">
-                                            <AmountCell value={payment.withdrawalAmount} currency="INR" />
-                                          </td>
-                                          <td className="num">
-                                            {payment.tasksPaid === null ? '—' : formatNumber(payment.tasksPaid)}
+                                          <td className="text-center font-semibold">
+                                            {payment.approvedTasks === null ? '—' : formatNumber(payment.approvedTasks)}
                                           </td>
                                           <td className="num">
                                             <p className="font-semibold text-emerald-700">{formatMoney(payment.receivedAmount)}</p>

@@ -8,28 +8,6 @@ import { cn } from '../../utils/cn';
 import { formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal, today } from '../../utils/format';
 import CommissionStatus from './CommissionStatus';
 
-function AmountCard({ currency, value, rate }) {
-  const usd = currency === 'USD';
-  return (
-    <div
-      className={cn(
-        'rounded-xl p-4 ring-1',
-        usd ? 'bg-indigo-50/70 ring-indigo-200/70' : 'bg-emerald-50/70 ring-emerald-200/70',
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <p className={cn('text-xs font-semibold', usd ? 'text-indigo-700' : 'text-emerald-700')}>
-          {usd ? 'USD amount' : 'INR amount'}
-        </p>
-      </div>
-      <p className={cn('mt-2 text-base font-bold tabular-nums', usd ? 'text-indigo-900' : 'text-emerald-900')}>
-        {value === null ? '—' : formatCurrency(value, currency)}
-      </p>
-      {rate && <p className="mt-1 text-xs text-slate-500">1 USD = {formatMoney(rate)} for this payment</p>}
-    </div>
-  );
-}
-
 function Detail({ icon: Icon, label, tone, children }) {
   return (
     <div className="flex gap-3 rounded-xl border border-slate-200 p-4">
@@ -238,17 +216,9 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
         )}
       </div>
 
-      <div>
-        <p className="mb-2 text-sm font-semibold text-slate-900">Greenlite amount</p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <AmountCard currency="USD" value={payment.withdrawalAmountUsd} />
-          <AmountCard currency="INR" value={payment.withdrawalAmount} rate={payment.exchangeRate} />
-        </div>
-      </div>
-
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Detail icon={CircleCheckBig} label="Paid tasks" tone="bg-sky-50 text-sky-600">
-          <p className="text-base font-bold tabular-nums">{payment.tasksPaid === null ? '—' : formatNumber(payment.tasksPaid)}</p>
+        <Detail icon={CircleCheckBig} label="Total approved tasks" tone="bg-sky-50 text-sky-600">
+          <p className="text-base font-bold tabular-nums">{payment.approvedTasks === null ? '—' : formatNumber(payment.approvedTasks)}</p>
         </Detail>
         <Detail icon={CalendarDays} label="Week covered" tone="bg-indigo-50 text-indigo-600">
           <p className="font-semibold">

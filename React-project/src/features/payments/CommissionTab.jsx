@@ -11,7 +11,6 @@ import Badge from '../../components/ui/Badge';
 import { formatDate, formatMoney, ordinal } from '../../utils/format';
 import CommissionForm from './CommissionForm';
 import CommissionStatus from './CommissionStatus';
-import GreenliteAmount from './GreenliteAmount';
 
 export default function CommissionTab({ trainerId, trainer, data, reload, canEdit }) {
   const [editing, setEditing] = useState(null);
@@ -67,7 +66,6 @@ export default function CommissionTab({ trainerId, trainer, data, reload, canEdi
               <thead>
                 <tr>
                   <th>Payment</th>
-                  <th className="num">Greenlite amount</th>
                   <th className="num">Received in bank</th>
                   <th>Commission paid?</th>
                   <th className="num">Commission</th>
@@ -80,9 +78,6 @@ export default function CommissionTab({ trainerId, trainer, data, reload, canEdi
                   <tr key={payment.id} className="hover:bg-slate-50/60">
                     <td>
                       <Badge tone="indigo">{ordinal(payment.number)} payment</Badge>
-                    </td>
-                    <td className="num">
-                      <GreenliteAmount payment={payment} />
                     </td>
                     <td className="num">{formatMoney(payment.receivedAmount)}</td>
                     <td>
