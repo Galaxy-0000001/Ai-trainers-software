@@ -1,0 +1,1 @@
+import{C as e,w as t}from"./index-B6FvpHvx.js";var n={list:(n={})=>e.get(`/leads${t(n)}`),me:()=>e.get(`/leads/me`),get:t=>e.get(`/leads/${t}`),create:t=>e.post(`/leads`,t),update:(t,n)=>e.put(`/leads/${t}`,n),remove:t=>e.delete(`/leads/${t}`),convert:(t,n)=>e.post(`/leads/${t}/convert`,n)};export{n as t};

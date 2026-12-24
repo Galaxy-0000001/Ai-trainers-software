@@ -110,30 +110,13 @@ export default function TrainerListPage() {
   const query = useDebounced(search.trim());
   const { data: trainers, loading, error, reload: reloadTrainers } = useFetch(
     async () => {
-      const data = await trainersApi.list({ search: query, status, paymentStatus });
-      return Promise.all(data.map(async (trainer) => {
-        try {
-          const history = await paymentsApi.list(trainer.id);
-          const latest = history.payments?.[0];
-          return {
-            ...trainer,
-            latestBankReceived: latest?.receivedAmount ?? null,
-            latestBankReceivedDate: latest?.receivedDate ?? null,
-            latestCommissionPaid: Boolean(latest?.commissionPaid),
-            latestCommissionAmount: latest?.commissionAmount ?? null,
-          };
-        } catch {
-          return {
-            ...trainer,
-            latestBankReceived: null,
-            latestBankReceivedDate: null,
-            latestCommissionPaid: false,
-            latestCommissionAmount: null,
-          };
-        }
-      }));
+      return trainersApi.list({ search: query, status, paymentStatus });
     },
     [query, status, paymentStatus],
+    {
+      cacheKey: `trainer-list:${query}:${status}:${paymentStatus}`,
+      ttl: 30000,
+    },
   );
 
   const hasActiveControls = Boolean(search || status || paymentStatus || referralName || sort.key || pageSize !== 15);
@@ -256,6 +239,7 @@ export default function TrainerListPage() {
     }
 
     setExpanded(trainer.id);
+    if (paymentHistory[trainer.id]) return;
 
     setPaymentLoading((current) => ({ ...current, [trainer.id]: true }));
     setPaymentError((current) => ({ ...current, [trainer.id]: '' }));
