@@ -23,14 +23,14 @@ import AccountUpdateForm from './AccountUpdateForm';
 import { trainerToFormValues } from './trainerFormValues';
 
 const TABS = [
+  { key: 'payments', label: 'Payments', icon: Wallet },
   { key: 'basic', label: 'Basic info', icon: UserRound },
   { key: 'contact', label: 'Contact info', icon: Phone },
-  { key: 'payments', label: 'Payments', icon: Wallet },
   { key: 'commission', label: 'Commission', icon: HandCoins },
 ];
 
 export default function TrainerProfile({ trainerId, isAdmin, onDeleted }) {
-  const [activeTab, setActiveTab] = useState('basic');
+  const [activeTab, setActiveTab] = useState('payments');
   const [editing, setEditing] = useState(false);
   const [editingAccount, setEditingAccount] = useState(false);
 
