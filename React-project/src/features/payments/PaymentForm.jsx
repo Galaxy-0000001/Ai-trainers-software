@@ -9,7 +9,7 @@ import FormActions from '../../components/ui/FormActions';
 import FormField from '../../components/ui/FormField';
 import { useForm } from '../../hooks/useForm';
 import { cn } from '../../utils/cn';
-import { formatMoney, ordinal } from '../../utils/format';
+import { formatMoney, ordinal, today } from '../../utils/format';
 import { paymentsApi } from '../../api/paymentsApi';
 
 const YES_NO = [
@@ -37,7 +37,7 @@ function toFormValues(payment) {
     commissionPaid: payment?.commissionPaid ? 'yes' : 'no',
     commissionPercent: payment?.commissionPercent ?? '',
     commissionAmount: payment?.commissionAmount ?? '',
-    commissionPaidDate: payment?.commissionPaidDate ?? '',
+    commissionPaidDate: payment?.commissionPaidDate ?? today(),
     notes: payment?.notes ?? '',
   };
 }
