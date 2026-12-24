@@ -28,6 +28,34 @@ const PAYMENT_STATUS_FILTERS = [
   { value: 'received', label: 'Received' },
   { value: 'no_payment', label: 'No payment' },
 ];
+const TRAINER_LIST_STATE_KEY = 'ai-trainers-list-state';
+
+function readTrainerListState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TRAINER_LIST_STATE_KEY) || '{}');
+    return {
+      search: typeof saved.search === 'string' ? saved.search : '',
+      status: typeof saved.status === 'string' ? saved.status : '',
+      paymentStatus: typeof saved.paymentStatus === 'string' ? saved.paymentStatus : '',
+      referralName: typeof saved.referralName === 'string' ? saved.referralName : '',
+      sort: saved.sort && typeof saved.sort.key === 'string'
+        ? { key: saved.sort.key || null, direction: saved.sort.direction === 'desc' ? 'desc' : 'asc' }
+        : { key: null, direction: 'asc' },
+      page: Number.isInteger(saved.page) && saved.page > 0 ? saved.page : 1,
+      pageSize: [15, 25, 50, 100].includes(saved.pageSize) ? saved.pageSize : 15,
+    };
+  } catch {
+    return {
+      search: '',
+      status: '',
+      paymentStatus: '',
+      referralName: '',
+      sort: { key: null, direction: 'asc' },
+      page: 1,
+      pageSize: 15,
+    };
+  }
+}
 
 function whatsappUrl(phone) {
   let digits = String(phone || '').replace(/\D/g, '');
@@ -94,19 +122,20 @@ function SortHeader({ label, sortKey, sort, onSort, className = '' }) {
 
 export default function TrainerListPage() {
   const navigate = useNavigate();
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [paymentStatus, setPaymentStatus] = useState('');
-  const [referralName, setReferralName] = useState('');
+  const initialState = readTrainerListState();
+  const [search, setSearch] = useState(initialState.search);
+  const [status, setStatus] = useState(initialState.status);
+  const [paymentStatus, setPaymentStatus] = useState(initialState.paymentStatus);
+  const [referralName, setReferralName] = useState(initialState.referralName);
   const [expanded, setExpanded] = useState(null);
   const [checkIns, setCheckIns] = useState({});
   const [paymentHistory, setPaymentHistory] = useState({});
   const [paymentLoading, setPaymentLoading] = useState({});
   const [paymentError, setPaymentError] = useState({});
   const [viewingPayment, setViewingPayment] = useState(null);
-  const [sort, setSort] = useState({ key: null, direction: 'asc' });
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
+  const [sort, setSort] = useState(initialState.sort);
+  const [page, setPage] = useState(initialState.page);
+  const [pageSize, setPageSize] = useState(initialState.pageSize);
   const query = useDebounced(search.trim());
   const { data: trainers, loading, error, reload: reloadTrainers } = useFetch(
     async () => {
@@ -129,6 +158,7 @@ export default function TrainerListPage() {
     setSort({ key: null, direction: 'asc' });
     setPage(1);
     setPageSize(15);
+    localStorage.removeItem(TRAINER_LIST_STATE_KEY);
   }
 
   function changeSort(sortKey) {
@@ -195,12 +225,20 @@ export default function TrainerListPage() {
   const visibleTrainers = sortedTrainers?.slice(pageStart, pageStart + pageSize) ?? [];
 
   useEffect(() => {
-    setPage(1);
-  }, [query, status, paymentStatus, referralName, pageSize]);
-
-  useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
+
+  useEffect(() => {
+    localStorage.setItem(TRAINER_LIST_STATE_KEY, JSON.stringify({
+      search,
+      status,
+      paymentStatus,
+      referralName,
+      sort,
+      page,
+      pageSize,
+    }));
+  }, [search, status, paymentStatus, referralName, sort, page, pageSize]);
 
   const openTrainer = (trainer) => navigate(`/admin/trainers/${trainer.id}`);
 
@@ -266,10 +304,20 @@ export default function TrainerListPage() {
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search ID, name, mobile or email" />
+        <SearchInput
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          placeholder="Search ID, name, mobile or email"
+        />
         <select
           value={status}
-          onChange={(event) => setStatus(event.target.value)}
+          onChange={(event) => {
+            setStatus(event.target.value);
+            setPage(1);
+          }}
           aria-label="Filter by status"
           className="rounded-lg border-0 bg-white py-1.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:w-64"
         >
@@ -281,7 +329,10 @@ export default function TrainerListPage() {
         </select>
         <select
           value={paymentStatus}
-          onChange={(event) => setPaymentStatus(event.target.value)}
+          onChange={(event) => {
+            setPaymentStatus(event.target.value);
+            setPage(1);
+          }}
           aria-label="Filter by payment status"
           className="rounded-lg border-0 bg-white py-1.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:w-52"
         >
@@ -293,7 +344,10 @@ export default function TrainerListPage() {
         </select>
         <select
           value={referralName}
-          onChange={(event) => setReferralName(event.target.value)}
+          onChange={(event) => {
+            setReferralName(event.target.value);
+            setPage(1);
+          }}
           aria-label="Filter by referral name"
           className="rounded-lg border-0 bg-white py-1.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none sm:w-52"
         >
@@ -346,7 +400,10 @@ export default function TrainerListPage() {
           Show
           <select
             value={pageSize}
-            onChange={(event) => setPageSize(Number(event.target.value))}
+            onChange={(event) => {
+              setPageSize(Number(event.target.value));
+              setPage(1);
+            }}
             aria-label="Rows per page"
             className="rounded-lg border-0 bg-white py-1.5 pr-8 pl-3 text-sm shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600 focus:outline-none"
           >

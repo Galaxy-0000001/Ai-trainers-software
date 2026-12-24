@@ -1,6 +1,6 @@
 /** Greenlite payment history: every payment (1st, 2nd...), what reached the bank, and commission. */
 import { useState } from 'react';
-import { ArrowDownToLine, CircleCheckBig, HandCoins, Landmark, Pencil, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react';
+import { ArrowDownToLine, CircleCheckBig, Copy, HandCoins, Landmark, Mail, MessageCircle, Pencil, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -23,7 +23,94 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
   const [editing, setEditing] = useState(null); // null | 'new' | payment
   const [viewing, setViewing] = useState(null); // payment shown in the details popup
   const [refreshing, setRefreshing] = useState(false);
+  const [toast, setToast] = useState('');
   const { payments, summary } = data;
+
+  function showToast(message) {
+    setToast(message);
+    window.setTimeout(() => setToast(''), 4000);
+  }
+
+  function paymentMessage(payment) {
+    const week = payment.weekStartDate && payment.weekEndDate
+      ? `${formatDate(payment.weekStartDate)} - ${formatDate(payment.weekEndDate)}`
+      : 'dates not specified';
+    const approvedUsd = payment.approvedAmountUsd === null
+      ? 'not specified'
+      : formatCurrency(payment.approvedAmountUsd, 'USD');
+    const approvedInr = payment.approvedAmount === null
+      ? 'not specified'
+      : formatMoney(payment.approvedAmount);
+    const approvedDate = payment.approvedDate
+      ? formatDate(payment.approvedDate)
+      : 'not specified';
+    const approvedTasks = payment.approvedTasks === null
+      ? 'not specified'
+      : formatNumber(payment.approvedTasks);
+    const exchangeRate = payment.approvedExchangeRate
+      ? `1 USD = ${formatMoney(payment.approvedExchangeRate)}`
+      : '';
+
+    return [
+      `Hi ${trainer?.name || 'Trainer'},`,
+      '',
+      `I am following up again regarding my pending payment for ${week}.`,
+      `Till now, I have not received my payment and commission in my bank account.`,
+      '',
+      'Please confirm immediately:',
+      'Has the payment been sent? If yes, share the screenshot.',
+      'If not, when will it be credited?',
+      'Please call me and clear this today.',
+      '',
+      `Approved: ${approvedTasks} tasks`,
+      `Approved amount: ${approvedUsd} · ${approvedInr}`,
+      exchangeRate,
+      `Approved on ${approvedDate}`,
+    ].filter(Boolean).join('\n');
+  }
+
+  async function copyPaymentMessage(payment) {
+    const message = paymentMessage(payment);
+    try {
+      await navigator.clipboard.writeText(message);
+      showToast('Payment message copied');
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = message;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('Payment message copied');
+    }
+  }
+
+  function openWhatsApp(payment) {
+    const phoneDigits = String(trainer?.phone || '').replace(/\D/g, '');
+    if (!phoneDigits) {
+      showToast('Trainer phone number is missing');
+      return;
+    }
+    const whatsappPhone = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
+    window.open(
+      `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(paymentMessage(payment))}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
+  }
+
+  function openEmail(payment) {
+    const adminEmail = 'galaxyscript55@gmail.com';
+    const recipientEmail = trainer?.email || '';
+    const subject = `Pending payment follow-up - ${payment.weekStartDate && payment.weekEndDate
+      ? `${formatDate(payment.weekStartDate)} - ${formatDate(payment.weekEndDate)}`
+      : 'Week'}`;
+    window.location.assign(
+      `mailto:${encodeURIComponent(recipientEmail || adminEmail)}?cc=${encodeURIComponent(adminEmail)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(paymentMessage(payment))}`,
+    );
+  }
 
   async function refresh() {
     setRefreshing(true);
@@ -80,6 +167,14 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
 
   return (
     <div className="grid grid-cols-1 gap-4">
+      {toast && (
+        <div
+          role="status"
+          className="fixed right-4 bottom-4 z-[70] max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-xl"
+        >
+          {toast}
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           icon={ArrowDownToLine}
@@ -132,10 +227,11 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
                   <th className="num">USD amount</th>
                   <th className="num">INR amount</th>
                   <th className="num">Paid tasks</th>
+                  <th>Approved</th>
                   <th className="num">Received in bank</th>
                   <th>Payment status</th>
                   <th>Commission</th>
-                  {(canEdit || canDelete) && <th aria-label="Actions" />}
+                  <th aria-label="Actions" />
                 </tr>
               </thead>
               <tbody>
@@ -156,6 +252,17 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
                       <AmountCell value={payment.withdrawalAmount} currency="INR" />
                     </td>
                     <td className="num">{payment.tasksPaid === null ? '—' : formatNumber(payment.tasksPaid)}</td>
+                    <td>
+                      <p className="font-semibold text-slate-900">
+                        {payment.approvedTasks === null ? '—' : `${formatNumber(payment.approvedTasks)} tasks`}
+                      </p>
+                      <p className="text-sm text-slate-700">
+                        {formatCurrency(payment.approvedAmountUsd, 'USD')} · {formatMoney(payment.approvedAmount)}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {payment.approvedDate ? `Approved on ${formatDate(payment.approvedDate)}` : 'Approved date not set'}
+                      </p>
+                    </td>
                     <td className="num">
                       <p className="font-semibold text-emerald-700">{formatMoney(payment.receivedAmount)}</p>
                       {payment.receivedDate && <p className="text-xs text-slate-500">{formatDate(payment.receivedDate)}</p>}
@@ -173,14 +280,36 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
                         {payment.commissionPaid && <span className="tabular-nums">{formatMoney(payment.commissionAmount)}</span>}
                       </div>
                     </td>
-                    {(canEdit || canDelete) && (
-                      <td>
-                        <div className="flex justify-end gap-1" onClick={(event) => event.stopPropagation()}>
-                          {canEdit && <Button variant="ghost" size="sm" icon={Pencil} onClick={() => setEditing(payment)} aria-label="Edit payment" />}
-                          {canDelete && <Button variant="ghost" size="sm" icon={Trash2} className="text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => deletePayment(payment)} aria-label="Delete payment" />}
-                        </div>
-                      </td>
-                    )}
+                    <td>
+                      <div className="flex justify-end gap-1" onClick={(event) => event.stopPropagation()}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={Copy}
+                          onClick={() => copyPaymentMessage(payment)}
+                          aria-label="Copy payment follow-up message"
+                          title="Copy message"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={MessageCircle}
+                          onClick={() => openWhatsApp(payment)}
+                          aria-label="Send payment follow-up on WhatsApp"
+                          title="Send on WhatsApp"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={Mail}
+                          onClick={() => openEmail(payment)}
+                          aria-label="Send payment follow-up by email"
+                          title="Send email"
+                        />
+                        {canEdit && <Button variant="ghost" size="sm" icon={Pencil} onClick={() => setEditing(payment)} aria-label="Edit payment" />}
+                        {canDelete && <Button variant="ghost" size="sm" icon={Trash2} className="text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => deletePayment(payment)} aria-label="Delete payment" />}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
