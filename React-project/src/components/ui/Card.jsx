@@ -1,9 +1,12 @@
 import { cn } from '../../utils/cn';
 
 /** White rounded panel. `flush` removes the padding (for tables). */
-export function Card({ flush = false, className, children }) {
+export function Card({ flush = false, className, children, ...props }) {
   return (
-    <section className={cn('rounded-2xl border border-slate-200/80 bg-white shadow-sm', !flush && 'p-5 sm:p-6', className)}>
+    <section
+      {...props}
+      className={cn('rounded-2xl border border-slate-200/80 bg-white shadow-sm', !flush && 'p-5 sm:p-6', className)}
+    >
       {children}
     </section>
   );

@@ -14,7 +14,8 @@ export default function LeadForm({ lead, onSubmit, onCancel }) {
       email: lead?.email ?? '',
       phone: lead?.phone ?? '',
       linkedinId: lead?.linkedinId ?? '',
-      status: lead?.status ?? 'onboarding_mail_received',
+      referralName: lead?.referralName ?? '',
+      status: lead?.status ?? 'invited',
       password: '',
     },
     onSubmit,
@@ -40,6 +41,12 @@ export default function LeadForm({ lead, onSubmit, onCancel }) {
         <FormField label="Phone no." type="tel" {...field('phone')} />
         <FormField label="LinkedIn ID" placeholder="linkedin.com/in/name" {...field('linkedinId')} />
       </div>
+      <FormField
+        label="Referred by"
+        placeholder="Name of the person who referred this lead"
+        hint="Enter the name of the person who referred this lead"
+        {...field('referralName')}
+      />
       <FormField label="Status" as="select" options={STATUS_OPTIONS} {...field('status')} />
       <FormField
         label="Password"

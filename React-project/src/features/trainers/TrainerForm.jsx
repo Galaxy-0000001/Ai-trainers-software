@@ -118,7 +118,12 @@ export default function TrainerForm({ initialValues, isEdit = false, submitLabel
         </Section>
 
         <Section icon={StickyNote} title="Other details">
-          <FormField label="Referral name" placeholder="Who referred this trainer" {...field('referralName')} />
+          <FormField
+            label="Referred by"
+            placeholder="Name of the person who referred this trainer"
+            hint="Enter the name of the person who referred this trainer"
+            {...field('referralName')}
+          />
           <div className="hidden sm:block" />
           <FormField label="Description" as="textarea" rows={3} className="sm:col-span-2" {...field('description')} />
           <FormField label="Project name" placeholder="Enter project name" {...field('optional1')} />

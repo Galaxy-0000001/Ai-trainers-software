@@ -1,9 +1,9 @@
-/** A lead's onboarding status as a badge: "3/6 · Session link received". */
+/** A lead's onboarding status as a badge. */
 import { CircleDashed } from 'lucide-react';
 import Badge from '../../components/ui/Badge';
 import { LEAD_STATUSES } from '../../utils/constants';
 
-const TONES = ['sky', 'sky', 'indigo', 'indigo', 'violet', 'emerald'];
+const TONES = ['sky', 'sky', 'indigo', 'indigo', 'violet', 'violet', 'emerald', 'emerald', 'emerald', 'emerald', 'emerald', 'emerald', 'emerald'];
 
 export default function LeadStage({ status }) {
   const index = LEAD_STATUSES.findIndex((step) => step.value === status);

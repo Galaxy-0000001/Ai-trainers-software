@@ -163,3 +163,81 @@
     margin-top: 6px !important;
   }
 }
+
+/* Mobile login: remove the compact 10px app sizing and prevent iOS input zoom. */
+@media (max-width: 639px) {
+  .login-page {
+    min-height: 100dvh;
+    background: #f8fafc;
+  }
+
+  .login-main {
+    align-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  }
+
+  .login-main form {
+    max-width: 400px;
+  }
+
+  .login-heading h1 {
+    font-size: 24px !important;
+    line-height: 32px !important;
+  }
+
+  .login-heading p,
+  .login-card p,
+  .login-card label,
+  .login-card button {
+    font-size: 14px !important;
+  }
+
+  .login-card {
+    width: 100%;
+    gap: 16px !important;
+    padding: 20px !important;
+  }
+
+  .login-card [role="group"] {
+    height: 48px;
+  }
+
+  .login-card [role="group"] button {
+    min-height: 40px;
+    height: 40px !important;
+    padding: 8px 4px !important;
+    font-size: 12px !important;
+  }
+
+  .login-card input:not([type="checkbox"]) {
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 10px 12px !important;
+    font-size: 16px !important;
+  }
+
+  .login-card button[type="submit"] {
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 12px 16px !important;
+    font-size: 16px !important;
+  }
+
+  .login-card input[type="checkbox"] {
+    width: 18px;
+    height: 18px !important;
+  }
+
+  .login-page [role="dialog"] input:not([type="checkbox"]),
+  .login-page [role="dialog"] select,
+  .login-page [role="dialog"] textarea {
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 10px 12px !important;
+    font-size: 16px !important;
+  }
+
+  .login-page [role="dialog"] textarea {
+    height: auto !important;
+  }
+}

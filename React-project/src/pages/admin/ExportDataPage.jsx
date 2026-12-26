@@ -92,7 +92,7 @@ export default function ExportDataPage() {
   );
 
   function exportTrainers() {
-    const headers = ['ID', 'Name', 'Email', 'Phone', 'Status', 'Role', 'Referral name', 'Project name', 'LinkedIn', 'Check-in number', 'Check-in status', 'Check-in date'];
+    const headers = ['ID', 'Name', 'Email', 'Phone', 'Status', 'Role', 'Referred by', 'Project name', 'LinkedIn', 'Check-in number', 'Check-in status', 'Check-in date'];
     const rows = (trainers || []).map((trainer) => [
       trainer.trainerCode,
       trainer.name,
@@ -149,7 +149,7 @@ export default function ExportDataPage() {
     downloadCsv(
       'lead-import-template.csv',
       ['Name', 'Email', 'Phone', 'Status'],
-      [['Example Name', 'example@email.com', '9876543210', 'Onboarding mail received']],
+      [['Example Name', 'example@email.com', '9876543210', 'Invited']],
     );
   }
 
@@ -187,10 +187,10 @@ export default function ExportDataPage() {
           name: (columns[index.name] || '').trim(),
           email: (columns[index.email] || '').trim(),
           phone: (columns[index.phone] || '').trim(),
-          status: statusLabels[statusKey] || 'onboarding_mail_received',
+          status: statusLabels[statusKey] || 'invited',
           statusLabel: statusLabels[statusKey]
             ? LEAD_STATUSES.find((item) => item.value === statusLabels[statusKey])?.label
-            : statusText || 'Onboarding mail received',
+            : statusText || 'Invited',
         };
       }));
     } catch {

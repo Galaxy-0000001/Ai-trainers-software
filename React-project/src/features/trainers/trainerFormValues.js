@@ -43,5 +43,6 @@ export function leadToFormValues(lead) {
     email: lead.email,
     phone: lead.phone ?? '',
     linkedinId: lead.linkedinId ?? '',
+    referralName: lead.referralName ?? '',
   };
 }

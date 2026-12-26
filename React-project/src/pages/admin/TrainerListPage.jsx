@@ -12,11 +12,13 @@ import Loader from '../../components/ui/Loader';
 import PageHeader from '../../components/ui/PageHeader';
 import SearchInput from '../../components/ui/SearchInput';
 import Modal from '../../components/ui/Modal';
+import FormField from '../../components/ui/FormField';
+import FormActions from '../../components/ui/FormActions';
 import { trainersApi } from '../../api/trainersApi';
 import { paymentsApi } from '../../api/paymentsApi';
 import CommissionStatus from '../../features/payments/CommissionStatus';
 import PaymentDetails from '../../features/payments/PaymentDetails';
-import { formatCheckInDate, formatCurrency, formatDate, formatMoney, formatNumber, ordinal, today } from '../../utils/format';
+import { formatCheckInDate, formatCurrency, formatDate, formatMoney, formatNumber, ordinal } from '../../utils/format';
 import { useDebounced } from '../../hooks/useDebounced';
 import { clearFetchCache, useFetch } from '../../hooks/useFetch';
 import { labelOf, TRAINER_STATUSES } from '../../utils/constants';
@@ -137,6 +139,9 @@ export default function TrainerListPage() {
   const [paymentLoading, setPaymentLoading] = useState({});
   const [paymentError, setPaymentError] = useState({});
   const [viewingPayment, setViewingPayment] = useState(null);
+  const [checkInModal, setCheckInModal] = useState(null);
+  const [checkInSaving, setCheckInSaving] = useState(false);
+  const [checkInError, setCheckInError] = useState('');
   const [sort, setSort] = useState(initialState.sort);
   const [page, setPage] = useState(initialState.page);
   const [pageSize, setPageSize] = useState(initialState.pageSize);
@@ -273,23 +278,48 @@ export default function TrainerListPage() {
     };
   }
 
-  async function updateCheckIn(trainer, field, value) {
-    const previous = checkInValues(trainer);
-    const next = {
-      ...previous,
-      [field]: value,
-    };
-    setCheckIns((current) => ({ ...current, [trainer.id]: next }));
+  function openCheckInModal(trainer) {
+    setCheckInError('');
+    setCheckInModal({
+      trainer,
+      values: { ...checkInValues(trainer) },
+    });
+  }
+
+  function closeCheckInModal() {
+    if (checkInSaving) return;
+    setCheckInModal(null);
+    setCheckInError('');
+  }
+
+  function updateCheckInDraft(field, value) {
+    setCheckInModal((current) => current && ({
+      ...current,
+      values: { ...current.values, [field]: value },
+    }));
+  }
+
+  async function saveCheckIn(event) {
+    event.preventDefault();
+    if (!checkInModal) return;
+
+    const { trainer, values } = checkInModal;
+    setCheckInSaving(true);
+    setCheckInError('');
 
     try {
       await trainersApi.updateCheckIn(trainer.id, {
-        checkInNumber: next.number === '' ? null : Number(next.number),
-        checkInStatus: next.status,
-        checkInDate: next.date === '' ? null : next.date,
+        checkInNumber: values.number === '' ? null : Number(values.number),
+        checkInStatus: values.status,
+        checkInDate: values.date === '' ? null : values.date,
       });
+      setCheckIns((current) => ({ ...current, [trainer.id]: { ...values } }));
+      setCheckInModal(null);
+      await refreshTrainerList();
     } catch (updateError) {
-      setCheckIns((current) => ({ ...current, [trainer.id]: previous }));
-      window.alert(updateError.message);
+      setCheckInError(updateError.message);
+    } finally {
+      setCheckInSaving(false);
     }
   }
 
@@ -743,15 +773,9 @@ export default function TrainerListPage() {
                   <div className="mt-1 flex items-center" onClick={(event) => event.stopPropagation()}>
                     <button
                       type="button"
-                      onClick={() => {
-                        setCheckIns((current) => ({
-                          ...current,
-                          [trainer.id]: { ...checkIn, status: checkIn.status === 'done' ? 'pending' : 'done' },
-                        }));
-                        updateCheckIn(trainer, 'status', checkIn.status === 'done' ? 'pending' : 'done');
-                      }}
+                      onClick={() => openCheckInModal(trainer)}
                       className="flex min-h-9 items-center gap-1.5 rounded-xl px-2 text-[15px] font-medium text-slate-600"
-                      aria-label={`Update check-in for ${trainer.name}`}
+                      aria-label={`Open check-in for ${trainer.name}`}
                     >
                       {checkIn.status === 'done'
                         ? <CircleCheck className="size-5 text-emerald-600" aria-hidden="true" />
@@ -865,66 +889,18 @@ export default function TrainerListPage() {
                           <CommissionBadge trainer={trainer} />
                         </td>
                         <td onClick={(event) => event.stopPropagation()}>
-                          <div className="flex items-center gap-2">
-                            <select
-                              value={checkInValues(trainer).number}
-                              onChange={(event) => {
-                                const number = event.target.value;
-                                if (!number) {
-                                  updateCheckIn(trainer, 'number', '');
-                                  return;
-                                }
-                                const previous = checkInValues(trainer);
-                                const next = {
-                                  ...previous,
-                                  number,
-                                  status: 'done',
-                                  date: today(),
-                                };
-                                setCheckIns((current) => ({ ...current, [trainer.id]: next }));
-                                trainersApi.updateCheckIn(trainer.id, {
-                                  checkInNumber: Number(number),
-                                  checkInStatus: 'done',
-                                  checkInDate: next.date,
-                                }).catch((updateError) => {
-                                  setCheckIns((current) => ({ ...current, [trainer.id]: previous }));
-                                  window.alert(updateError.message);
-                                });
-                              }}
-                              aria-label={`Check-in number for ${trainer.name}`}
-                              className="w-12 rounded-lg border-0 bg-slate-50 py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
-                            >
-                              <option value="">Select</option>
-                              {Array.from({ length: 100 }, (_, index) => index + 1).map((number) => (
-                                <option key={number} value={number}>{number}</option>
-                              ))}
-                            </select>
-                            <input
-                              value="Check-in"
-                              readOnly
-                              aria-label={`Check-in label for ${trainer.name}`}
-                              className="w-16 rounded-lg border-0 bg-slate-100 py-2 px-1 text-center text-sm font-medium text-slate-600 ring-1 ring-slate-200"
-                            />
-                            <select
-                              value={checkInValues(trainer).status}
-                              onChange={(event) => updateCheckIn(trainer, 'status', event.target.value)}
-                              aria-label={`Check-in status for ${trainer.name}`}
-                              className="w-20 rounded-lg border-0 bg-white py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
-                            >
-                              <option value="done">Done</option>
-                              <option value="pending">Pending</option>
-                            </select>
-                            <input
-                              type="date"
-                              value={checkInValues(trainer).date}
-                              onChange={(event) => updateCheckIn(trainer, 'date', event.target.value)}
-                              aria-label={`Check-in date for ${trainer.name}`}
-                              className="w-28 rounded-lg border-0 bg-white py-2 px-1 text-sm text-slate-700 shadow-xs ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
-                            />
-                            <span className="w-20 rounded-lg bg-slate-100 py-2 text-center text-sm font-medium text-slate-600 ring-1 ring-slate-200">
-                              {formatCheckInDate(checkInValues(trainer).date)}
-                            </span>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openCheckInModal(trainer)}
+                            className="flex min-w-28 items-center gap-2 rounded-lg bg-slate-100 py-2 px-3 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-200"
+                            aria-label={`Open check-in for ${trainer.name}`}
+                          >
+                            {checkInValues(trainer).status === 'done'
+                              ? <CircleCheck className="size-4 text-emerald-600" />
+                              : <CalendarCheck className="size-4 text-amber-600" />}
+                            <span>{checkInValues(trainer).number ? `Check-in ${checkInValues(trainer).number}` : 'Check-in'}</span>
+                            <span className="text-slate-500">{formatCheckInDate(checkInValues(trainer).date)}</span>
+                          </button>
                         </td>
                       </tr>
                       {expanded === trainer.id && (
@@ -1025,6 +1001,70 @@ export default function TrainerListPage() {
             readOnly
             onClose={() => setViewingPayment(null)}
           />
+        </Modal>
+      )}
+
+      {checkInModal && (
+        <Modal title="Trainer check-in" size="sm" onClose={closeCheckInModal}>
+          <form onSubmit={saveCheckIn} className="grid grid-cols-1 gap-5">
+            <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+              <p className="font-semibold text-slate-900">{checkInModal.trainer.name}</p>
+              <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                <span>ID: {checkInModal.trainer.trainerCode}</span>
+                <span>{checkInModal.trainer.phone}</span>
+              </div>
+              <div className="mt-3">
+                <TrainerStatusBadge status={checkInModal.trainer.status} />
+              </div>
+              {checkInModal.trainer.referralName && (
+                <p className="mt-2 text-xs text-slate-500">
+                  Referred by <span className="font-semibold text-slate-700">{checkInModal.trainer.referralName}</span>
+                </p>
+              )}
+            </div>
+
+            {checkInError && <Alert>{checkInError}</Alert>}
+
+            <FormField
+              label="Check-in number"
+              name="checkInNumber"
+              as="select"
+              value={checkInModal.values.number}
+              onChange={(event) => updateCheckInDraft('number', event.target.value)}
+              options={[
+                { value: '', label: 'Select check-in' },
+                ...Array.from({ length: 100 }, (_, index) => ({
+                  value: String(index + 1),
+                  label: String(index + 1),
+                })),
+              ]}
+            />
+            <FormField
+              label="Check-in status"
+              name="checkInStatus"
+              as="select"
+              value={checkInModal.values.status}
+              onChange={(event) => updateCheckInDraft('status', event.target.value)}
+              options={[
+                { value: 'done', label: 'Done' },
+                { value: 'pending', label: 'Pending' },
+              ]}
+            />
+            <FormField
+              label="Check-in date"
+              name="checkInDate"
+              type="date"
+              value={checkInModal.values.date}
+              onChange={(event) => updateCheckInDraft('date', event.target.value)}
+            />
+
+            <FormActions
+              onCancel={closeCheckInModal}
+              submitting={checkInSaving}
+              submitLabel="Save check-in"
+              submittingLabel="Saving…"
+            />
+          </form>
         </Modal>
       )}
     </div>

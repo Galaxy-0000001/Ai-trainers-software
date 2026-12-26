@@ -1,5 +1,5 @@
 /** What a logged-in lead sees: their onboarding steps and where they are now. */
-import { Check, Mail, Phone } from 'lucide-react';
+import { Check, ExternalLink, Mail, Phone } from 'lucide-react';
 import Alert from '../../components/ui/Alert';
 import { Card } from '../../components/ui/Card';
 import Loader from '../../components/ui/Loader';
@@ -41,7 +41,7 @@ export default function LeadHomePage() {
                 <li
                   key={step.value}
                   className={cn(
-                    'flex items-center gap-3 rounded-xl px-4 py-3 ring-1',
+                    'grid grid-cols-[auto_1fr_auto] items-start gap-3 rounded-xl px-4 py-3 ring-1',
                     state === 'current' && 'bg-indigo-50 ring-indigo-200',
                     state === 'done' && 'bg-white ring-slate-200',
                     state === 'next' && 'bg-slate-50 ring-slate-100',
@@ -57,10 +57,31 @@ export default function LeadHomePage() {
                   >
                     {state === 'done' ? <Check className="size-4" aria-hidden="true" /> : index + 1}
                   </span>
-                  <span className={cn('text-sm font-medium', state === 'next' ? 'text-slate-400' : 'text-slate-900')}>
-                    {step.label}
-                  </span>
-                  {state === 'current' && <span className="ml-auto text-xs font-semibold text-indigo-700">Current</span>}
+                  <div className="min-w-0">
+                    <span className={cn('text-sm font-medium', state === 'next' ? 'text-slate-400' : 'text-slate-900')}>
+                      {step.label}
+                    </span>
+                    {step.value === 'profile_details' && state === 'current' && (
+                      <div className="mt-3 grid grid-cols-1 gap-2 text-xs">
+                        {['Personal Details', 'Experience & Skills', 'Upload ID & Resume'].map((profileStep) => (
+                          <div key={profileStep} className="flex items-center gap-2 text-slate-600">
+                            <span className="size-1.5 rounded-full bg-indigo-400" />
+                            {profileStep}
+                          </div>
+                        ))}
+                        <a
+                          href="https://platform.hirepowerai.tech/profile/edit"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1.5 font-semibold text-indigo-700 hover:text-indigo-600"
+                        >
+                          Start your profile
+                          <ExternalLink className="size-3.5" aria-hidden="true" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                  {state === 'current' && <span className="text-xs font-semibold text-indigo-700">Current</span>}
                 </li>
               );
             })}
