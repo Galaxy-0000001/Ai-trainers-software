@@ -1,6 +1,6 @@
 /** One login screen, three modes: AI Trainer (Greenlite email + password), Lead, or Admin. */
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ChartNoAxesCombined, HandCoins, ShieldCheck, Users } from 'lucide-react';
 import Alert from '../components/ui/Alert';
 import Button from '../components/ui/Button';
@@ -210,6 +210,13 @@ export default function LoginPage() {
               </p>
             )}
           </div>
+
+          <p className="mt-4 text-center text-xs text-slate-500">
+            By logging in you agree to our{' '}
+            <Link to="/privacy-policy" className="font-semibold text-indigo-600 hover:text-indigo-500">
+              Privacy Policy
+            </Link>
+          </p>
         </form>
       </main>
 

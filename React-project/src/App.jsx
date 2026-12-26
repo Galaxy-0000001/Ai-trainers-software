@@ -7,6 +7,7 @@ import Loader from './components/ui/Loader';
 import AppLayout from './layout/AppLayout';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 
 // Pages load on demand, so phones download only what they open (the charts are big)
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
@@ -33,6 +34,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomeRedirect />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 
         <Route element={<RequireRole role="admin" />}>
           <Route element={<AppLayout />}>
