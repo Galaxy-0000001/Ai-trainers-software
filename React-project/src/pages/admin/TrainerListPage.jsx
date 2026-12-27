@@ -19,7 +19,7 @@ import { paymentsApi } from '../../api/paymentsApi';
 import { whatsappTemplatesApi } from '../../api/whatsappTemplatesApi';
 import CommissionStatus from '../../features/payments/CommissionStatus';
 import PaymentDetails from '../../features/payments/PaymentDetails';
-import { formatCheckInDate, formatCurrency, formatDate, formatMoney, formatNumber, ordinal, renderWhatsappTemplate } from '../../utils/format';
+import { formatCheckInDate, formatCurrency, formatDate, formatMoney, formatNumber, missingTemplatePlaceholders, ordinal, renderWhatsappTemplate } from '../../utils/format';
 import { useDebounced } from '../../hooks/useDebounced';
 import { clearFetchCache, useFetch } from '../../hooks/useFetch';
 import { labelOf, TRAINER_STATUSES } from '../../utils/constants';
@@ -408,19 +408,28 @@ export default function TrainerListPage() {
     if (!template) return;
 
     const checkIn = checkInValues(trainer);
-    const week = checkIn.date ? formatDate(checkIn.date) : 'dates not specified';
-    const date = trainer.latestBankReceivedDate
-      ? formatDate(trainer.latestBankReceivedDate)
-      : checkIn.date ? formatDate(checkIn.date) : 'not specified';
-    const amount = trainer.latestBankReceived !== null && trainer.latestBankReceived !== undefined
-      ? formatMoney(trainer.latestBankReceived)
-      : 'not specified';
-    const message = renderWhatsappTemplate(template.description, {
+    // A week picked in the filter is the week being chased; otherwise use the trainer's latest one.
+    const weekPicked = Boolean(weekStart && weekEnd);
+    const start = weekPicked ? weekStart : trainer.latestWeekStartDate;
+    const end = weekPicked ? weekEnd : trainer.latestWeekEndDate;
+    // The list only knows the latest payment, so don't quote it against a different week.
+    const paymentMatchesWeek = !weekPicked
+      || (start === trainer.latestWeekStartDate && end === trainer.latestWeekEndDate);
+    const hasAmount = trainer.latestBankReceived !== null && trainer.latestBankReceived !== undefined;
+    const values = {
       name: trainer.name,
-      week,
-      date,
-      amount,
-    });
+      week: start && end ? `${formatDate(start)} - ${formatDate(end)}` : null,
+      date: paymentMatchesWeek && trainer.latestBankReceivedDate
+        ? formatDate(trainer.latestBankReceivedDate)
+        : null,
+      amount: paymentMatchesWeek && hasAmount ? formatMoney(trainer.latestBankReceived) : null,
+      checkInDate: checkIn.date ? formatDate(checkIn.date) : null,
+    };
+    const missing = missingTemplatePlaceholders(template.description, values);
+    if (missing.length > 0 && !window.confirm(
+      `${trainer.name} has no details for: ${missing.join(', ')}.\n\nOpen WhatsApp anyway?`,
+    )) return;
+    const message = renderWhatsappTemplate(template.description, values);
     const phone = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
     window.open(
       `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,

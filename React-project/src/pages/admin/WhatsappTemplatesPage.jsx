@@ -10,13 +10,15 @@ import Modal from '../../components/ui/Modal';
 import PageHeader from '../../components/ui/PageHeader';
 import SearchInput from '../../components/ui/SearchInput';
 import { useFetch } from '../../hooks/useFetch';
+import { unknownTemplatePlaceholders } from '../../utils/format';
 
 const EMPTY_TEMPLATE = { name: '', description: '' };
 const VARIABLES = [
   { value: '{{name}}', label: 'Name' },
-  { value: '{{week}}', label: 'Week date' },
-  { value: '{{date}}', label: 'Date' },
-  { value: '{{amount}}', label: 'Amount' },
+  { value: '{{checkin-date}}', label: 'Check-in date' },
+  { value: '{{Week covered}}', label: 'Week covered' },
+  { value: '{{date}}', label: 'Payment date' },
+  { value: '{{amount}}', label: 'Payment amount' },
 ];
 
 export default function WhatsappTemplatesPage() {
@@ -71,6 +73,11 @@ export default function WhatsappTemplatesPage() {
     }
     if (!form.description.trim()) {
       setFormError('Enter a template description');
+      return;
+    }
+    const unknown = unknownTemplatePlaceholders(form.description);
+    if (unknown.length > 0) {
+      setFormError(`Unknown dynamic value: ${unknown.join(', ')}. Use the buttons below the message.`);
       return;
     }
 
