@@ -1,7 +1,7 @@
 /** All AI trainers. Filter by status, search, and click a trainer to open their details. */
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, CalendarCheck, ChevronDown, ChevronRight, CircleCheck, MessageCircle, Phone, Plus, RefreshCw, RotateCcw, SlidersHorizontal, Users } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, CalendarCheck, CalendarDays, ChevronDown, ChevronRight, CircleCheck, MessageCircle, Phone, Plus, RefreshCw, RotateCcw, Send, SlidersHorizontal, Users } from 'lucide-react';
 import TrainerStatusBadge from '../../components/TrainerStatusBadge';
 import Alert from '../../components/ui/Alert';
 import Badge from '../../components/ui/Badge';
@@ -16,9 +16,10 @@ import FormField from '../../components/ui/FormField';
 import FormActions from '../../components/ui/FormActions';
 import { trainersApi } from '../../api/trainersApi';
 import { paymentsApi } from '../../api/paymentsApi';
+import { whatsappTemplatesApi } from '../../api/whatsappTemplatesApi';
 import CommissionStatus from '../../features/payments/CommissionStatus';
 import PaymentDetails from '../../features/payments/PaymentDetails';
-import { formatCheckInDate, formatCurrency, formatDate, formatMoney, formatNumber, ordinal } from '../../utils/format';
+import { formatCheckInDate, formatCurrency, formatDate, formatMoney, formatNumber, ordinal, renderWhatsappTemplate } from '../../utils/format';
 import { useDebounced } from '../../hooks/useDebounced';
 import { clearFetchCache, useFetch } from '../../hooks/useFetch';
 import { labelOf, TRAINER_STATUSES } from '../../utils/constants';
@@ -40,6 +41,9 @@ function readTrainerListState() {
       status: typeof saved.status === 'string' ? saved.status : '',
       paymentStatus: typeof saved.paymentStatus === 'string' ? saved.paymentStatus : '',
       referralName: typeof saved.referralName === 'string' ? saved.referralName : '',
+      weekCovered: ['covered', 'not_covered'].includes(saved.weekCovered) ? saved.weekCovered : '',
+      weekStart: typeof saved.weekStart === 'string' ? saved.weekStart : '',
+      weekEnd: typeof saved.weekEnd === 'string' ? saved.weekEnd : '',
       sort: saved.sort && typeof saved.sort.key === 'string'
         ? { key: saved.sort.key || null, direction: saved.sort.direction === 'desc' ? 'desc' : 'asc' }
         : { key: null, direction: 'asc' },
@@ -52,6 +56,9 @@ function readTrainerListState() {
       status: '',
       paymentStatus: '',
       referralName: '',
+      weekCovered: '',
+      weekStart: '',
+      weekEnd: '',
       sort: { key: null, direction: 'asc' },
       page: 1,
       pageSize: 15,
@@ -125,13 +132,112 @@ function mobileTrainerStage(trainer) {
   return 'none';
 }
 
+function WeekCoverageFilter({
+  weekCovered,
+  setWeekCovered,
+  weekStart,
+  setWeekStart,
+  weekEnd,
+  setWeekEnd,
+  setStatus,
+  setPage,
+  mobile = false,
+}) {
+  const inputClass = mobile
+    ? 'h-10 w-full min-w-0 border-0 bg-transparent py-2 pr-2 pl-8 text-sm text-slate-700 focus:ring-0 focus:outline-none'
+    : 'h-9 w-full min-w-0 border-0 bg-transparent py-1.5 pr-1 pl-7 text-xs text-slate-700 focus:ring-0 focus:outline-none';
+
+  return (
+    <div
+      className={mobile
+        ? 'grid gap-2 rounded-lg bg-white p-2 ring-1 ring-slate-300'
+        : 'flex min-w-[430px] items-center rounded-lg bg-white px-2 shadow-xs ring-1 ring-slate-300 ring-inset'}
+      aria-label="Filter by week coverage and dates"
+    >
+      <select
+        value={weekCovered}
+        onChange={(event) => {
+          const value = event.target.value;
+          setWeekCovered(value);
+          if (value) setStatus('work_assigned');
+          setPage(1);
+        }}
+        aria-label="Week covered status"
+        className={mobile
+          ? 'h-10 w-full rounded-md border-0 bg-slate-50 px-3 text-sm text-slate-700 focus:ring-2 focus:ring-indigo-600'
+          : 'h-9 w-36 shrink-0 border-0 border-r border-slate-200 bg-transparent pr-2 pl-1 text-xs text-slate-700 focus:ring-0 focus:outline-none'}
+      >
+        <option value="">All week coverage</option>
+        <option value="covered">Week covered</option>
+        <option value="not_covered">Not covered</option>
+      </select>
+      <div className={mobile
+        ? 'grid grid-cols-[1fr_auto_1fr] items-center gap-2'
+        : 'flex min-w-0 flex-1 items-center gap-1.5 pl-2'}
+      >
+        <label className="relative block min-w-0 flex-1">
+          <span className="sr-only">Week start date</span>
+          <CalendarDays
+            className={mobile
+              ? 'pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-slate-400'
+              : 'pointer-events-none absolute top-1/2 left-1.5 size-3.5 -translate-y-1/2 text-slate-400'}
+            aria-hidden="true"
+          />
+          <input
+            type="date"
+            value={weekStart}
+            onChange={(event) => {
+              const value = event.target.value;
+              setWeekStart(value);
+              if (weekEnd && value > weekEnd) setWeekEnd('');
+              if (value) setStatus('work_assigned');
+              setPage(1);
+            }}
+            aria-label="Covered week start date"
+            className={inputClass}
+          />
+        </label>
+        <span className="text-xs text-slate-400">to</span>
+        <label className="relative block min-w-0 flex-1">
+          <span className="sr-only">Week end date</span>
+          <CalendarDays
+            className={mobile
+              ? 'pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-slate-400'
+              : 'pointer-events-none absolute top-1/2 left-1.5 size-3.5 -translate-y-1/2 text-slate-400'}
+            aria-hidden="true"
+          />
+          <input
+            type="date"
+            value={weekEnd}
+            min={weekStart || undefined}
+            onChange={(event) => {
+              setWeekEnd(event.target.value);
+              if (event.target.value) setStatus('work_assigned');
+              setPage(1);
+            }}
+            aria-label="Covered week end date"
+            className={inputClass}
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
+
 export default function TrainerListPage() {
   const navigate = useNavigate();
   const initialState = readTrainerListState();
   const [search, setSearch] = useState(initialState.search);
-  const [status, setStatus] = useState(initialState.status);
+  const [status, setStatus] = useState(
+    initialState.weekCovered || (initialState.weekStart && initialState.weekEnd)
+      ? 'work_assigned'
+      : initialState.status,
+  );
   const [paymentStatus, setPaymentStatus] = useState(initialState.paymentStatus);
   const [referralName, setReferralName] = useState(initialState.referralName);
+  const [weekCovered, setWeekCovered] = useState(initialState.weekCovered);
+  const [weekStart, setWeekStart] = useState(initialState.weekStart);
+  const [weekEnd, setWeekEnd] = useState(initialState.weekEnd);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [expanded, setExpanded] = useState(null);
   const [checkIns, setCheckIns] = useState({});
@@ -142,6 +248,7 @@ export default function TrainerListPage() {
   const [checkInModal, setCheckInModal] = useState(null);
   const [checkInSaving, setCheckInSaving] = useState(false);
   const [checkInError, setCheckInError] = useState('');
+  const [selectedTemplates, setSelectedTemplates] = useState({});
   const [sort, setSort] = useState(initialState.sort);
   const [page, setPage] = useState(initialState.page);
   const [pageSize, setPageSize] = useState(initialState.pageSize);
@@ -149,22 +256,33 @@ export default function TrainerListPage() {
   const query = useDebounced(search.trim());
   const { data: trainers, loading, error, reload: reloadTrainers } = useFetch(
     async () => {
-      return trainersApi.list({ search: query, status, paymentStatus });
+      return trainersApi.list({
+        search: query,
+        status,
+        paymentStatus,
+        weekCovered: weekCovered || undefined,
+        weekStart: weekStart && weekEnd ? weekStart : undefined,
+        weekEnd: weekStart && weekEnd ? weekEnd : undefined,
+      });
     },
-    [query, status, paymentStatus],
+    [query, status, paymentStatus, weekCovered, weekStart, weekEnd],
     {
-      cacheKey: `trainer-list:${query}:${status}:${paymentStatus}`,
+      cacheKey: `trainer-list:${query}:${status}:${paymentStatus}:${weekCovered}:${weekStart}:${weekEnd}`,
       ttl: 30000,
     },
   );
+  const { data: templates } = useFetch(() => whatsappTemplatesApi.list(), []);
 
-  const hasActiveControls = Boolean(search || status || paymentStatus || referralName || sort.key || pageSize !== 15);
+  const hasActiveControls = Boolean(search || status || paymentStatus || referralName || weekCovered || weekStart || weekEnd || sort.key || pageSize !== 15);
 
   function resetFilters() {
     setSearch('');
     setStatus('');
     setPaymentStatus('');
     setReferralName('');
+    setWeekCovered('');
+    setWeekStart('');
+    setWeekEnd('');
     setSort({ key: null, direction: 'asc' });
     setPage(1);
     setPageSize(15);
@@ -262,11 +380,14 @@ export default function TrainerListPage() {
       status,
       paymentStatus,
       referralName,
+      weekCovered,
+      weekStart,
+      weekEnd,
       sort,
       page,
       pageSize,
     }));
-  }, [search, status, paymentStatus, referralName, sort, page, pageSize]);
+  }, [search, status, paymentStatus, referralName, weekCovered, weekStart, weekEnd, sort, page, pageSize]);
 
   const openTrainer = (trainer) => navigate(`/admin/trainers/${trainer.id}`);
 
@@ -276,6 +397,36 @@ export default function TrainerListPage() {
       status: trainer.checkInStatus ?? 'pending',
       date: trainer.checkInDate ?? '',
     };
+  }
+
+  function sendTemplate(trainer) {
+    const phoneDigits = String(trainer.phone || '').replace(/\D/g, '');
+    if (!phoneDigits) return;
+    const selectedId = selectedTemplates[trainer.id];
+    if (!selectedId) return;
+    const template = (templates || []).find((item) => item.id === Number(selectedId));
+    if (!template) return;
+
+    const checkIn = checkInValues(trainer);
+    const week = checkIn.date ? formatDate(checkIn.date) : 'dates not specified';
+    const date = trainer.latestBankReceivedDate
+      ? formatDate(trainer.latestBankReceivedDate)
+      : checkIn.date ? formatDate(checkIn.date) : 'not specified';
+    const amount = trainer.latestBankReceived !== null && trainer.latestBankReceived !== undefined
+      ? formatMoney(trainer.latestBankReceived)
+      : 'not specified';
+    const message = renderWhatsappTemplate(template.description, {
+      name: trainer.name,
+      week,
+      date,
+      amount,
+    });
+    const phone = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
+    window.open(
+      `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
   }
 
   function openCheckInModal(trainer) {
@@ -368,7 +519,13 @@ export default function TrainerListPage() {
         <select
           value={status}
           onChange={(event) => {
-            setStatus(event.target.value);
+            const value = event.target.value;
+            setStatus(value);
+            if ((weekCovered || weekStart || weekEnd) && value !== 'work_assigned') {
+              setWeekCovered('');
+              setWeekStart('');
+              setWeekEnd('');
+            }
             setPage(1);
           }}
           aria-label="Filter by status"
@@ -395,6 +552,16 @@ export default function TrainerListPage() {
             </option>
           ))}
         </select>
+        <WeekCoverageFilter
+          weekCovered={weekCovered}
+          setWeekCovered={setWeekCovered}
+          weekStart={weekStart}
+          setWeekStart={setWeekStart}
+          weekEnd={weekEnd}
+          setWeekEnd={setWeekEnd}
+          setStatus={setStatus}
+          setPage={setPage}
+        />
         <select
           value={referralName}
           onChange={(event) => {
@@ -535,7 +702,13 @@ export default function TrainerListPage() {
               <select
                 value={status}
                 onChange={(event) => {
-                  setStatus(event.target.value);
+                  const value = event.target.value;
+                  setStatus(value);
+                  if ((weekCovered || weekStart || weekEnd) && value !== 'work_assigned') {
+                    setWeekCovered('');
+                    setWeekStart('');
+                    setWeekEnd('');
+                  }
                   setPage(1);
                 }}
                 className="rounded-lg border-0 bg-white py-2 px-3 ring-1 ring-slate-300 ring-inset focus:ring-2 focus:ring-indigo-600"
@@ -576,6 +749,20 @@ export default function TrainerListPage() {
                 ))}
               </select>
             </label>
+            <div className="grid gap-1.5">
+              <span className="text-sm font-medium text-slate-700">Week covered</span>
+              <WeekCoverageFilter
+                weekCovered={weekCovered}
+                setWeekCovered={setWeekCovered}
+                weekStart={weekStart}
+                setWeekStart={setWeekStart}
+                weekEnd={weekEnd}
+                setWeekEnd={setWeekEnd}
+                setStatus={setStatus}
+                setPage={setPage}
+                mobile
+              />
+            </div>
             <label className="grid gap-1.5 text-sm font-medium text-slate-700">
               Sort
               <select
@@ -802,6 +989,38 @@ export default function TrainerListPage() {
                       </a>
                     )}
                   </div>
+                  <div className="mt-1 px-2 text-xs text-slate-500">
+                    <span className="font-semibold text-slate-600">Week covered: </span>
+                    {trainer.latestWeekStartDate && trainer.latestWeekEndDate
+                      ? `${formatDate(trainer.latestWeekStartDate)} to ${formatDate(trainer.latestWeekEndDate)}`
+                      : 'Not covered'}
+                  </div>
+                  <div className="mt-2 flex items-center gap-2" onClick={(event) => event.stopPropagation()}>
+                    <select
+                      value={selectedTemplates[trainer.id] || ''}
+                      onChange={(event) => setSelectedTemplates((current) => ({
+                        ...current,
+                        [trainer.id]: event.target.value,
+                      }))}
+                      className="h-9 min-w-0 flex-1 rounded-lg border-0 bg-white px-2 text-xs font-medium text-slate-700 ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-600"
+                      aria-label={`Select WhatsApp template for ${trainer.name}`}
+                    >
+                      <option value="">Select template</option>
+                      {(templates || []).map((template) => (
+                        <option key={template.id} value={template.id}>{template.name}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => sendTemplate(trainer)}
+                      disabled={!whatsappUrl(trainer.phone) || !selectedTemplates[trainer.id]}
+                      className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-600 text-white shadow-sm transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+                      aria-label={`Send WhatsApp template to ${trainer.name}`}
+                      title="Send"
+                    >
+                      <Send className="size-4" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -821,6 +1040,8 @@ export default function TrainerListPage() {
                     <SortHeader label="Bank payment" sortKey="latestBankReceived" sort={sort} onSort={changeSort} />
                     <SortHeader label="Commission" sortKey="latestCommissionPaid" sort={sort} onSort={changeSort} />
                     <SortHeader label="Check-in" sortKey="checkInNumber" sort={sort} onSort={changeSort} />
+                    <th>Week covered</th>
+                    <th>Template</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -902,10 +1123,43 @@ export default function TrainerListPage() {
                             <span className="text-slate-500">{formatCheckInDate(checkInValues(trainer).date)}</span>
                           </button>
                         </td>
+                        <td className="whitespace-nowrap text-xs text-slate-600">
+                          {trainer.latestWeekStartDate && trainer.latestWeekEndDate
+                            ? `${formatDate(trainer.latestWeekStartDate)} to ${formatDate(trainer.latestWeekEndDate)}`
+                            : <span className="font-medium text-amber-700">Not covered</span>}
+                        </td>
+                        <td onClick={(event) => event.stopPropagation()}>
+                          <div className="flex min-w-52 items-center gap-2">
+                            <select
+                              value={selectedTemplates[trainer.id] || ''}
+                              onChange={(event) => setSelectedTemplates((current) => ({
+                                ...current,
+                                [trainer.id]: event.target.value,
+                              }))}
+                              className="h-9 min-w-0 flex-1 rounded-lg border-0 bg-white px-2 text-xs font-medium text-slate-700 ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-600"
+                              aria-label={`Select WhatsApp template for ${trainer.name}`}
+                            >
+                              <option value="">Select template</option>
+                              {(templates || []).map((template) => (
+                                <option key={template.id} value={template.id}>{template.name}</option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => sendTemplate(trainer)}
+                              disabled={!whatsappUrl(trainer.phone) || !selectedTemplates[trainer.id]}
+                              className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-600 text-white shadow-sm transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+                              aria-label={`Send WhatsApp template to ${trainer.name}`}
+                              title="Send"
+                            >
+                              <Send className="size-4" />
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                       {expanded === trainer.id && (
                         <tr>
-                          <td colSpan={8} className="whitespace-normal bg-slate-50/70 px-5 py-4">
+                          <td colSpan={10} className="whitespace-normal bg-slate-50/70 px-5 py-4">
                             {paymentLoading[trainer.id] && <Loader />}
                             {paymentError[trainer.id] && <Alert>{paymentError[trainer.id]}</Alert>}
                             {!paymentLoading[trainer.id] && !paymentError[trainer.id] && (

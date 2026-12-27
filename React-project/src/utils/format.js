@@ -51,6 +51,17 @@ export function formatPercent(ratio) {
   return `${Math.round((ratio || 0) * 100)}%`;
 }
 
+export function renderWhatsappTemplate(template, values = {}) {
+  if (!template) return '';
+  const replacements = {
+    name: values.name || 'Trainer',
+    week: values.week || 'dates not specified',
+    date: values.date || 'not specified',
+    amount: values.amount || '—',
+  };
+  return template.replace(/\{\{\s*(name|week|date|amount)\s*\}\}/gi, (_, key) => replacements[key.toLowerCase()]);
+}
+
 /** '2026-12' -> 'Dec 26' */
 export function formatMonth(yearMonth) {
   const date = new Date(`${yearMonth}-01T00:00:00`);

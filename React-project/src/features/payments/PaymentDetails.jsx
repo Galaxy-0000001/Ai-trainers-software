@@ -6,6 +6,9 @@ import Button from '../../components/ui/Button';
 import { paymentsApi } from '../../api/paymentsApi';
 import { cn } from '../../utils/cn';
 import { formatCurrency, formatDate, formatDateTime, formatMoney, formatNumber, ordinal, today } from '../../utils/format';
+import { renderWhatsappTemplate } from '../../utils/format';
+import { whatsappTemplatesApi } from '../../api/whatsappTemplatesApi';
+import { useFetch } from '../../hooks/useFetch';
 import CommissionStatus from './CommissionStatus';
 
 function Detail({ icon: Icon, label, tone, children }) {
@@ -55,6 +58,7 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
   const [notificationSent, setNotificationSent] = useState(
     () => localStorage.getItem(notificationKey) === 'sent',
   );
+  const { data: templates } = useFetch(() => whatsappTemplatesApi.list(), []);
 
   useEffect(() => {
     let active = true;
@@ -93,9 +97,28 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
   }, [payment.id, payment.receivedAmount, payment.receivedDate, payment.number]);
 
   const receivedInBank = receivedInBankChecked;
-  const paymentMessage = trainer
+  const fallbackPaymentMessage = trainer
     ? `Hi ${trainer.name}, your ${ordinal(payment.number)} payment of ${formatMoney(receivedAmount)} has been received in our bank on ${formatDate(receivedDate)}. Payment details: ${formatMoney(receivedAmount)} received. Thank you.`
     : `Your ${ordinal(payment.number)} payment of ${formatMoney(receivedAmount)} has been received in our bank on ${formatDate(receivedDate)}. Thank you.`;
+  const receivedTemplate = (templates || []).find((item) =>
+    item.name?.trim().toLowerCase() === 'payment received',
+  ) || (templates || []).find((item) =>
+    item.description?.includes('{{name}}')
+      && item.description?.includes('{{amount}}')
+      && item.description?.includes('{{date}}')
+      && item.description?.includes('{{week}}'),
+  );
+  const week = payment.weekStartDate && payment.weekEndDate
+    ? `${formatDate(payment.weekStartDate)} - ${formatDate(payment.weekEndDate)}`
+    : 'dates not specified';
+  const paymentMessage = receivedTemplate
+    ? renderWhatsappTemplate(receivedTemplate.description, {
+        name: trainer?.name || 'Trainer',
+        week,
+        date: formatDate(receivedDate),
+        amount: formatMoney(receivedAmount),
+      })
+    : fallbackPaymentMessage;
 
   function markNotificationSent() {
     localStorage.setItem(notificationKey, 'sent');

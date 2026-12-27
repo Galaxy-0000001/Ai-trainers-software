@@ -10,6 +10,9 @@ import StatCard from '../../components/ui/StatCard';
 import { paymentsApi } from '../../api/paymentsApi';
 import { cn } from '../../utils/cn';
 import { formatCurrency, formatDate, formatMoney, formatNumber, ordinal } from '../../utils/format';
+import { renderWhatsappTemplate } from '../../utils/format';
+import { whatsappTemplatesApi } from '../../api/whatsappTemplatesApi';
+import { useFetch } from '../../hooks/useFetch';
 import CommissionStatus from './CommissionStatus';
 import PaymentDetails from './PaymentDetails';
 import PaymentForm from './PaymentForm';
@@ -21,6 +24,7 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
   const [toast, setToast] = useState('');
   const [openMenuId, setOpenMenuId] = useState(null);
   const { payments, summary } = data;
+  const { data: templates } = useFetch(() => whatsappTemplatesApi.list(), []);
 
   function showToast(message) {
     setToast(message);
@@ -47,7 +51,7 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
       ? `1 USD = ${formatMoney(payment.approvedExchangeRate)}`
       : '';
 
-    return [
+    const fallback = [
       `Hi ${trainer?.name || 'Trainer'},`,
       '',
       `I am following up again regarding my pending payment for ${week}.`,
@@ -63,6 +67,19 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
       exchangeRate,
       `Approved on ${approvedDate}`,
     ].filter(Boolean).join('\n');
+
+    const template = (templates || []).find((item) =>
+      /follow|pending|payment/i.test(item.name),
+    ) || (templates || []).find((item) => /follow|pending|payment/i.test(item.description));
+
+    return template
+      ? renderWhatsappTemplate(template.description, {
+          name: trainer?.name || 'Trainer',
+          week,
+          date: approvedDate,
+          amount: approvedInr,
+        })
+      : fallback;
   }
 
   async function copyPaymentMessage(payment) {

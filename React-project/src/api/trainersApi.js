@@ -1,7 +1,7 @@
 import { http, toQuery } from './http';
 
 export const trainersApi = {
-  /** filters: { search, status, paymentStatus: 'waiting' | 'received' | 'no_payment' } */
+  /** filters: { search, status, paymentStatus, weekCovered, weekStart, weekEnd } */
   list: (filters = {}) => http.get(`/trainers${toQuery(filters)}`),
   /** { code: 'AIT-005' }: the next trainer ID in sequence */
   nextCode: () => http.get('/trainers/next-code'),
