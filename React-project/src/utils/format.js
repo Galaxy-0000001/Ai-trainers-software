@@ -51,15 +51,56 @@ export function formatPercent(ratio) {
   return `${Math.round((ratio || 0) * 100)}%`;
 }
 
+/** Placeholder spellings (lowercase, letters and digits only) -> the value they stand for. */
+const TEMPLATE_KEYS = {
+  name: 'name',
+  trainername: 'name',
+  week: 'week',
+  weekdate: 'week',
+  weekcovered: 'week',
+  date: 'date',
+  receiveddate: 'date',
+  amount: 'amount',
+  receivedamount: 'amount',
+  checkindate: 'checkInDate',
+  lastcheckindate: 'checkInDate',
+};
+const TEMPLATE_FALLBACKS = {
+  name: 'Trainer',
+  week: 'dates not specified',
+  date: 'not specified',
+  amount: '—',
+  checkInDate: 'not specified',
+};
+const TEMPLATE_PLACEHOLDER = /\{\{\s*([^{}]+?)\s*\}\}/g;
+
+/** '{{Week covered}}', '{{week-covered}}' and '{{WEEK_COVERED}}' all mean the same value. */
+const templateKey = (placeholder) =>
+  TEMPLATE_KEYS[placeholder.toLowerCase().replace(/[^a-z0-9]/g, '')];
+
+function findPlaceholders(template, matches) {
+  const found = [...String(template || '').matchAll(TEMPLATE_PLACEHOLDER)]
+    .filter(([, placeholder]) => matches(templateKey(placeholder)))
+    .map(([text]) => text);
+  return [...new Set(found)];
+}
+
+/** Placeholders the app does not recognise, e.g. a typo such as '{{nmae}}'. */
+export function unknownTemplatePlaceholders(template) {
+  return findPlaceholders(template, (key) => !key);
+}
+
+/** Placeholders in the template that `values` has nothing to fill with. */
+export function missingTemplatePlaceholders(template, values = {}) {
+  return findPlaceholders(template, (key) => !key || !values[key]);
+}
+
 export function renderWhatsappTemplate(template, values = {}) {
   if (!template) return '';
-  const replacements = {
-    name: values.name || 'Trainer',
-    week: values.week || 'dates not specified',
-    date: values.date || 'not specified',
-    amount: values.amount || '—',
-  };
-  return template.replace(/\{\{\s*(name|week|date|amount)\s*\}\}/gi, (_, key) => replacements[key.toLowerCase()]);
+  return template.replace(TEMPLATE_PLACEHOLDER, (text, placeholder) => {
+    const key = templateKey(placeholder);
+    return key ? values[key] || TEMPLATE_FALLBACKS[key] : text;
+  });
 }
 
 /** '2026-12' -> 'Dec 26' */

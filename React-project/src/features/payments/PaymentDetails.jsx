@@ -118,6 +118,7 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
         week,
         date: formatDate(receivedDate),
         amount: formatMoney(receivedAmount),
+        checkInDate: trainer?.checkInDate ? formatDate(trainer.checkInDate) : null,
       })
     : fallbackPaymentMessage;
 

@@ -79,6 +79,7 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
           week,
           date: approvedDate,
           amount: approvedInr,
+          checkInDate: trainer?.checkInDate ? formatDate(trainer.checkInDate) : null,
         })
       : fallback;
   }
