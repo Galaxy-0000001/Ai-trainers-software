@@ -10,6 +10,7 @@ import { renderWhatsappTemplate } from '../../utils/format';
 import { whatsappTemplatesApi } from '../../api/whatsappTemplatesApi';
 import { useFetch } from '../../hooks/useFetch';
 import CommissionStatus from './CommissionStatus';
+import { getWorkStatusLabel, getWorkStatusTone } from './workStatus';
 
 function Detail({ icon: Icon, label, tone, children }) {
   return (
@@ -249,6 +250,9 @@ export default function PaymentDetails({ payment, trainer, canEdit, onEdit, onCl
               ? `${formatDate(payment.weekStartDate)} to ${formatDate(payment.weekEndDate)}`
               : 'Not specified'}
           </p>
+        </Detail>
+        <Detail icon={CircleCheckBig} label="Weekly work status" tone="bg-violet-50 text-violet-600">
+          <Badge tone={getWorkStatusTone(payment.workStatus)}>{getWorkStatusLabel(payment.workStatus)}</Badge>
         </Detail>
         <Detail icon={CircleCheckBig} label="Approved" tone="bg-sky-50 text-sky-600">
           <p className="font-semibold">

@@ -16,6 +16,7 @@ import { useFetch } from '../../hooks/useFetch';
 import CommissionStatus from './CommissionStatus';
 import PaymentDetails from './PaymentDetails';
 import PaymentForm from './PaymentForm';
+import { getWorkStatusLabel, getWorkStatusTone } from './workStatus';
 
 export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit, canDelete = canEdit, canEditFinancials = canEdit }) {
   const [editing, setEditing] = useState(null); // null | 'new' | payment
@@ -157,6 +158,7 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
       withdrawalAmountUsd: viewing.withdrawalAmountUsd ?? '',
       dollarPrice: viewing.exchangeRate ?? '',
       tasksPaid: viewing.tasksPaid ?? '',
+      workStatus: viewing.workStatus ?? 'work_done',
       weekStartDate: viewing.weekStartDate ?? '',
       weekEndDate: viewing.weekEndDate ?? '',
       approvedDate: viewing.approvedDate ?? '',
@@ -244,9 +246,14 @@ export default function PaymentsTab({ trainerId, trainer, data, reload, canEdit,
                       <Badge tone={payment.number === 1 ? 'violet' : 'indigo'}>{ordinal(payment.number)} payment</Badge>
                     </td>
                     <td className="text-slate-600">
-                      {payment.weekStartDate && payment.weekEndDate
-                        ? `${formatDate(payment.weekStartDate)} - ${formatDate(payment.weekEndDate)}`
-                        : 'Not specified'}
+                      <p>
+                        {payment.weekStartDate && payment.weekEndDate
+                          ? `${formatDate(payment.weekStartDate)} - ${formatDate(payment.weekEndDate)}`
+                          : 'Not specified'}
+                      </p>
+                      <p className="mt-1">
+                        <Badge tone={getWorkStatusTone(payment.workStatus)}>{getWorkStatusLabel(payment.workStatus)}</Badge>
+                      </p>
                     </td>
                     <td className="text-center font-semibold">{payment.approvedTasks === null ? '—' : formatNumber(payment.approvedTasks)}</td>
                     <td>

@@ -11,6 +11,7 @@ import { useForm } from '../../hooks/useForm';
 import { cn } from '../../utils/cn';
 import { formatMoney, ordinal, today } from '../../utils/format';
 import { paymentsApi } from '../../api/paymentsApi';
+import { getWorkStatusLabel, getWorkStatusTone, WORK_STATUSES } from './workStatus';
 
 const YES_NO = [
   { value: 'no', label: 'No' },
@@ -23,6 +24,7 @@ function toFormValues(payment) {
     dollarPrice: payment?.exchangeRate ?? '', // ₹ for 1 $, only used to fill the INR amount
     withdrawalAmountInr: payment?.withdrawalAmount ?? '',
     tasksPaid: payment?.tasksPaid ?? '',
+    workStatus: payment?.workStatus ?? 'work_done',
     weekStartDate: payment?.weekStartDate ?? '',
     weekEndDate: payment?.weekEndDate ?? '',
     approvedDate: payment?.approvedDate ?? '',
@@ -102,6 +104,7 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
   });
 
   const commissionPaid = form.values.commissionPaid === 'yes';
+  const workCompleted = form.values.workStatus === 'work_done';
   const commissionOf = (values) =>
     values.receivedAmount === '' || values.commissionPercent === ''
       ? null
@@ -188,12 +191,16 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
             ? `Week of ${formatWeekDate(form.values.weekStartDate)} - ${formatWeekDate(form.values.weekEndDate)}`
             : 'Week covered'}
         </span>
-        <Badge tone="indigo">{ordinal(number)} payment</Badge>
+        <div className="flex items-center gap-2">
+          <Badge tone={getWorkStatusTone(form.values.workStatus)}>{getWorkStatusLabel(form.values.workStatus)}</Badge>
+          <Badge tone="indigo">{ordinal(number)} payment</Badge>
+        </div>
       </div>
 
       <Alert>{form.formError}</Alert>
 
       <Step number={1} title="Week covered" columns={2}>
+        <FormField label="Weekly work status" as="select" options={WORK_STATUSES} labelClassName="text-xs" className="sm:col-span-2" {...field('workStatus')} />
         <FormField label="Week start date" type="date" {...field('weekStartDate')} />
         <FormField label="Week end date" type="date" {...field('weekEndDate')} />
         <FormField label="Approved date" type="date" {...field('approvedDate')} />
@@ -298,7 +305,7 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
             <AffixInput
               label="Commission amount"
               prefix="₹"
-              required
+              required={workCompleted}
               placeholder="0.00"
               step="0.01"
               highlight={commissionIsCalculated}

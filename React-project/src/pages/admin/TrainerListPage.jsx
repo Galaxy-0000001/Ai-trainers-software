@@ -19,6 +19,7 @@ import { paymentsApi } from '../../api/paymentsApi';
 import { whatsappTemplatesApi } from '../../api/whatsappTemplatesApi';
 import CommissionStatus from '../../features/payments/CommissionStatus';
 import PaymentDetails from '../../features/payments/PaymentDetails';
+import { getWorkStatusLabel, getWorkStatusTone } from '../../features/payments/workStatus';
 import { formatCheckInDate, formatCurrency, formatDate, formatMoney, formatNumber, ordinal, renderWhatsappTemplate } from '../../utils/format';
 import { useDebounced } from '../../hooks/useDebounced';
 import { clearFetchCache, useFetch } from '../../hooks/useFetch';
@@ -994,6 +995,13 @@ export default function TrainerListPage() {
                     {trainer.latestWeekStartDate && trainer.latestWeekEndDate
                       ? `${formatDate(trainer.latestWeekStartDate)} to ${formatDate(trainer.latestWeekEndDate)}`
                       : 'Not covered'}
+                    {trainer.latestWorkStatus && (
+                      <span className="mt-1 block">
+                        <Badge tone={getWorkStatusTone(trainer.latestWorkStatus)}>
+                          {getWorkStatusLabel(trainer.latestWorkStatus)}
+                        </Badge>
+                      </span>
+                    )}
                   </div>
                   <div className="mt-2 flex items-center gap-2" onClick={(event) => event.stopPropagation()}>
                     <select
@@ -1123,10 +1131,19 @@ export default function TrainerListPage() {
                             <span className="text-slate-500">{formatCheckInDate(checkInValues(trainer).date)}</span>
                           </button>
                         </td>
-                        <td className="whitespace-nowrap text-xs text-slate-600">
-                          {trainer.latestWeekStartDate && trainer.latestWeekEndDate
-                            ? `${formatDate(trainer.latestWeekStartDate)} to ${formatDate(trainer.latestWeekEndDate)}`
-                            : <span className="font-medium text-amber-700">Not covered</span>}
+                        <td className="text-xs text-slate-600">
+                          <p className="whitespace-nowrap">
+                            {trainer.latestWeekStartDate && trainer.latestWeekEndDate
+                              ? `${formatDate(trainer.latestWeekStartDate)} to ${formatDate(trainer.latestWeekEndDate)}`
+                              : <span className="font-medium text-amber-700">Not covered</span>}
+                          </p>
+                          {trainer.latestWorkStatus && (
+                            <p className="mt-1">
+                              <Badge tone={getWorkStatusTone(trainer.latestWorkStatus)}>
+                                {getWorkStatusLabel(trainer.latestWorkStatus)}
+                              </Badge>
+                            </p>
+                          )}
                         </td>
                         <td onClick={(event) => event.stopPropagation()}>
                           <div className="flex min-w-52 items-center gap-2">
@@ -1189,9 +1206,16 @@ export default function TrainerListPage() {
                                             </Badge>
                                           </td>
                                           <td className="text-slate-600">
-                                            {payment.weekStartDate && payment.weekEndDate
-                                              ? `${formatDate(payment.weekStartDate)} - ${formatDate(payment.weekEndDate)}`
-                                              : 'Not specified'}
+                                            <p>
+                                              {payment.weekStartDate && payment.weekEndDate
+                                                ? `${formatDate(payment.weekStartDate)} - ${formatDate(payment.weekEndDate)}`
+                                                : 'Not specified'}
+                                            </p>
+                                            <p className="mt-1">
+                                              <Badge tone={getWorkStatusTone(payment.workStatus)}>
+                                                {getWorkStatusLabel(payment.workStatus)}
+                                              </Badge>
+                                            </p>
                                           </td>
                                           <td className="text-center font-semibold">
                                             {payment.approvedTasks === null ? '—' : formatNumber(payment.approvedTasks)}
