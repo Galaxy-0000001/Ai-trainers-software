@@ -105,6 +105,9 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
 
   const commissionPaid = form.values.commissionPaid === 'yes';
   const workCompleted = form.values.workStatus === 'work_done';
+  const workStatusOptions = payment?.workStatus === 'this_week'
+    ? [{ value: 'this_week', label: 'This Week' }, ...WORK_STATUSES]
+    : WORK_STATUSES;
   const commissionOf = (values) =>
     values.receivedAmount === '' || values.commissionPercent === ''
       ? null
@@ -200,7 +203,7 @@ export default function PaymentForm({ payment, number, onSubmit, onCancel, canEd
       <Alert>{form.formError}</Alert>
 
       <Step number={1} title="Week covered" columns={2}>
-        <FormField label="Weekly work status" as="select" options={WORK_STATUSES} labelClassName="text-xs" className="sm:col-span-2" {...field('workStatus')} />
+        <FormField label="Weekly work status" as="select" options={workStatusOptions} labelClassName="text-xs" className="sm:col-span-2" {...field('workStatus')} />
         <FormField label="Week start date" type="date" {...field('weekStartDate')} />
         <FormField label="Week end date" type="date" {...field('weekEndDate')} />
         <FormField label="Approved date" type="date" {...field('approvedDate')} />
