@@ -1,0 +1,1 @@
+import{k as e}from"./index-9Z51nSL2.js";var t={list:()=>e.get(`/whatsapp-templates`),create:t=>e.post(`/whatsapp-templates`,t),update:(t,n)=>e.put(`/whatsapp-templates/${t}`,n),remove:t=>e.delete(`/whatsapp-templates/${t}`)};export{t};
