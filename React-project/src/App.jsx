@@ -13,6 +13,7 @@ import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
 const LeadConvertPage = lazy(() => import('./pages/admin/LeadConvertPage'));
 const LeadListPage = lazy(() => import('./pages/admin/LeadListPage'));
+const HospitalLeadListPage = lazy(() => import('./pages/admin/HospitalLeadListPage'));
 const TrainerCreatePage = lazy(() => import('./pages/admin/TrainerCreatePage'));
 const TrainerDetailPage = lazy(() => import('./pages/admin/TrainerDetailPage'));
 const TrainerListPage = lazy(() => import('./pages/admin/TrainerListPage'));
@@ -45,6 +46,7 @@ export default function App() {
             <Route path="/admin/trainers/new" element={<TrainerCreatePage />} />
             <Route path="/admin/trainers/:trainerId" element={<TrainerDetailPage />} />
             <Route path="/admin/leads" element={<LeadListPage />} />
+            <Route path="/admin/hospital-leads" element={<HospitalLeadListPage />} />
             <Route path="/admin/leads/:leadId/convert" element={<LeadConvertPage />} />
             <Route path="/admin/export-data" element={<ExportDataPage />} />
             <Route path="/admin/commission-calculator" element={<CommissionCalculatorPage />} />

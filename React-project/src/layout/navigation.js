@@ -1,4 +1,4 @@
-import { AppWindow, Calculator, LayoutDashboard, ListChecks, MessageCircle, NotebookPen, TableProperties, UserPlus, UserRound, Users } from 'lucide-react';
+import { AppWindow, Building2, Calculator, LayoutDashboard, ListChecks, MessageCircle, NotebookPen, TableProperties, UserPlus, UserRound, Users } from 'lucide-react';
 
 /** Menu items for each role. Used by the sidebar (desktop) and bottom bar (phone). */
 export const NAVIGATION = {
@@ -6,6 +6,7 @@ export const NAVIGATION = {
     { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/admin/trainers', label: 'AI Trainers', icon: Users },
     { to: '/admin/leads', label: 'Leads', icon: UserPlus },
+    { to: '/admin/hospital-leads', label: 'Hospital leads', icon: Building2 },
     { to: '/admin/export-data', label: 'Export data', icon: TableProperties },
     { to: '/admin/notes', label: 'Notes', icon: NotebookPen },
     { to: '/admin/whatsapp-templates', label: 'WhatsApp templates', icon: MessageCircle },

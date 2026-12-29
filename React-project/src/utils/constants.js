@@ -33,6 +33,17 @@ export const LEAD_STATUSES = [
   { value: 'work_started', label: 'Work Started' },
 ];
 
+export const HOSPITAL_LEAD_STATUSES = [
+  { value: 'new', label: 'New' },
+  { value: 'message', label: 'Message' },
+  { value: 'meeting', label: 'Meeting' },
+  { value: 'ready_for_project', label: 'Ready for Project' },
+  { value: 'deal_sign', label: 'Deal Sign' },
+  { value: 'deal_close', label: 'Deal Close' },
+  { value: 'not_deal', label: 'Not Deal' },
+  { value: 'hold', label: 'Hold' },
+];
+
 export const PLATFORMS = [
   { value: 'greenlite', label: 'Greenlite' },
   { value: 'hirepower', label: 'Hirepower' },

@@ -5,7 +5,7 @@ import { cn } from '../utils/cn';
 export default function BottomNav({ items }) {
   if (items.length < 2) return null;
   const mobileItems = items.filter((item) =>
-    ['/admin/dashboard', '/admin/trainers', '/admin/leads'].includes(item.to),
+    ['/admin/dashboard', '/admin/trainers', '/admin/leads', '/admin/hospital-leads'].includes(item.to),
   );
   const visibleItems = mobileItems.length >= 2 ? mobileItems : items;
 
