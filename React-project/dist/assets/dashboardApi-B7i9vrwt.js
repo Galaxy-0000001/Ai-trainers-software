@@ -1,0 +1,1 @@
+import{A as e}from"./index-bBQcIiJQ.js";var t={get:()=>e.get(`/dashboard`)};export{t};

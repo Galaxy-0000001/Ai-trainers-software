@@ -23,6 +23,7 @@ const LeadHomePage = lazy(() => import('./pages/lead/LeadHomePage'));
 const GreenlightPage = lazy(() => import('./pages/GreenlightPage'));
 const ExportDataPage = lazy(() => import('./pages/admin/ExportDataPage'));
 const NotesPage = lazy(() => import('./pages/admin/NotesPage'));
+const ExpensesPage = lazy(() => import('./pages/admin/ExpensesPage'));
 const WhatsappTemplatesPage = lazy(() => import('./pages/admin/WhatsappTemplatesPage'));
 
 function HomeRedirect() {
@@ -52,6 +53,7 @@ export default function App() {
             <Route path="/admin/commission-calculator" element={<CommissionCalculatorPage />} />
             <Route path="/admin/greenlight" element={<GreenlightPage />} />
             <Route path="/admin/notes" element={<NotesPage />} />
+            <Route path="/admin/expenses" element={<ExpensesPage />} />
             <Route path="/admin/whatsapp-templates" element={<WhatsappTemplatesPage />} />
           </Route>
         </Route>
