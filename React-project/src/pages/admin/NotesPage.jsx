@@ -160,11 +160,11 @@ export default function NotesPage() {
   return (
     <div className="grid grid-cols-1 gap-5">
       <PageHeader
-        title="Notes"
-        description="Keep date-wise notes and track what is pending or done."
+        title="Task"
+        description="Keep date-wise tasks and track what is pending or done."
         actions={
           <Button icon={Plus} onClick={openCreate}>
-            Add note
+            Add task
           </Button>
         }
       />
@@ -178,8 +178,8 @@ export default function NotesPage() {
 
       <section className="grid gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
         <SearchInput
-          label="Search notes"
-          placeholder="Search notes..."
+          label="Search tasks"
+          placeholder="Search tasks..."
           value={search}
           onChange={setSearch}
         />
@@ -211,8 +211,8 @@ export default function NotesPage() {
       ) : groups.length === 0 ? (
         <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-12 text-center">
           <NotebookPen className="mx-auto size-8 text-slate-300" />
-          <p className="mt-3 font-semibold text-slate-700">No notes found</p>
-          <p className="mt-1 text-sm text-slate-500">Add a note to get started.</p>
+          <p className="mt-3 font-semibold text-slate-700">No tasks found</p>
+          <p className="mt-1 text-sm text-slate-500">Add a task to get started.</p>
         </section>
       ) : (
         <div className="grid gap-5">
@@ -278,7 +278,7 @@ export default function NotesPage() {
                               type="button"
                               onClick={() => openEdit(note)}
                               className="grid size-8 place-items-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600"
-                              aria-label="Edit note"
+                              aria-label="Edit task"
                               title="Edit"
                             >
                               <Pencil className="size-4" />
@@ -287,7 +287,7 @@ export default function NotesPage() {
                               type="button"
                               onClick={() => openDelete(note)}
                               className="grid size-8 place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-                              aria-label="Delete note"
+                              aria-label="Delete task"
                               title="Delete"
                             >
                               <Trash2 className="size-4" />
@@ -305,11 +305,11 @@ export default function NotesPage() {
       )}
 
       {modalOpen && (
-        <Modal title={editing ? 'Edit note' : 'Add note'} onClose={closeForm}>
+        <Modal title={editing ? 'Edit task' : 'Add task'} onClose={closeForm}>
           <form onSubmit={submit} className="grid gap-4">
             {formError && <Alert>{formError}</Alert>}
             <FormField
-              label="Note"
+              label="Task"
               name="content"
               as="textarea"
               required
@@ -343,18 +343,18 @@ export default function NotesPage() {
             <FormActions
               onCancel={closeForm}
               submitting={saving}
-              submitLabel={editing ? 'Update note' : 'Add note'}
+              submitLabel={editing ? 'Update task' : 'Add task'}
             />
           </form>
         </Modal>
       )}
 
       {deleting && (
-        <Modal title="Delete note" onClose={() => !deletingNote && setDeleting(null)} size="sm">
+        <Modal title="Delete task" onClose={() => !deletingNote && setDeleting(null)} size="sm">
           <div className="grid gap-4">
             {formError && <Alert>{formError}</Alert>}
             <p className="text-sm leading-6 text-slate-600">
-              Are you sure you want to delete this note? This action cannot be undone.
+              Are you sure you want to delete this task? This action cannot be undone.
             </p>
             <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm whitespace-pre-wrap text-slate-700">
               {deleting.content}

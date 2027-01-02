@@ -8,7 +8,7 @@ export const NAVIGATION = {
     { to: '/admin/leads', label: 'Leads', icon: UserPlus },
     { to: '/admin/hospital-leads', label: 'Hospital leads', icon: Building2 },
     { to: '/admin/export-data', label: 'Export data', icon: TableProperties },
-    { to: '/admin/notes', label: 'Notes', icon: NotebookPen },
+    { to: '/admin/notes', label: 'Task', icon: NotebookPen },
     { to: '/admin/expenses', label: 'Expenses', icon: Receipt },
     { to: '/admin/whatsapp-templates', label: 'WhatsApp templates', icon: MessageCircle },
     { to: '/admin/commission-calculator', label: 'Commission calculator', icon: Calculator },
